@@ -1,0 +1,10 @@
+[project]
+name = "lobra-synth"
+version = "0.1.0"
+description = "Synthetic warehouse data for LOBRA: fidelity, utility and privacy evaluation"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
