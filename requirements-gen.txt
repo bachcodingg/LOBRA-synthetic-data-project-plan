@@ -1,1 +1,5 @@
+# Generators (heavy: pulls in torch; install the CPU wheel first, see Dockerfile/CI).
+-r requirements.txt
+sdv>=1.15
+imbalanced-learn>=0.12
 
