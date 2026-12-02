@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -165,6 +166,9 @@ class Statistics(BaseModel):
 
 
 class Settings(BaseModel):
+    # "proposed" until the Thu 3 Dec meeting confirms docs/research_design.md;
+    # then set to "frozen" and tag the commit `design-frozen`.
+    design_status: Literal["proposed", "frozen"] = "proposed"
     paths: Paths = Paths()
     split: Split = Split()
     columns: Columns = Columns()
