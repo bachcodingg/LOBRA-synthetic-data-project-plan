@@ -1,4 +1,5 @@
 # Privacy attacks (Sat 5 Dec). Anonymeter pins numpy<1.27, which has no Python 3.13
+# Details of the privacy attack should be in doc
 # wheels: run privacy.py in Docker or a Python 3.12 environment.
 -r requirements-gen.txt
 anonymeter>=1.0
