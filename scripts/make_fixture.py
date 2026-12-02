@@ -27,8 +27,9 @@ def make_fixture(n: int = N_ROWS, seed: int = SEED) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
 
     stock = rng.integers(20, 500, n)
-    capacity = np.maximum(stock + rng.integers(0, 300, n), 100)
-    # Mirror the real file's ~3.6% of rows with stock above capacity (2 of 50).
+    # Capacity is independent of stock (real |r| <= 0.03) and almost always above it;
+    # mirror the real file's ~3.6% of rows with stock above capacity (2 of 50).
+    capacity = rng.integers(500, 1000, n)
     over = rng.choice(n, size=2, replace=False)
     capacity[over] = stock[over] - rng.integers(5, 40, 2)
 
