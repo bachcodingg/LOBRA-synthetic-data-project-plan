@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOBRA Synthetic Data</title>
+<meta name="description" content="How a warehouse can share a synthetic copy of its data with LOBRA partners, in 8 steps.">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --surface-2: #f2f2f0;
+  --border: #e4e4e0;
+  --text: #191919;
+  --text-2: #666666;
+  --text-3: #8a8a8a;
+  --accent: #2370cd;
+  --accent-soft: #e6f0fc;
+  --ref: #9a9a9a;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+  --good: #0aac23; --good-text: #006c10; --warning: #fbb315; --critical: #dc3c3d;
+  --broken-bg: #fde8e8; --broken-text: #a61b1c;
+  --secret-bg: #fff3d6; --secret-text: #7a5200;
+  --banner-bg: #fff3d6; --banner-text: #5c3d00;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --surface-2: #222222; --border: #2e2e2e;
+    --text: #efefef; --text-2: #a8a8a8; --text-3: #7c7c7c;
+    --accent: #519ced; --accent-soft: #15263b; --ref: #6c6c6c;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+    --good-text: #3fcf55;
+    --broken-bg: #3a1617; --broken-text: #ff9a9a;
+    --secret-bg: #3a2c0c; --secret-text: #f5c96a;
+    --banner-bg: #33270a; --banner-text: #f5d58a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --surface-2: #222222; --border: #2e2e2e;
+  --text: #efefef; --text-2: #a8a8a8; --text-3: #7c7c7c;
+  --accent: #519ced; --accent-soft: #15263b; --ref: #6c6c6c;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+  --good-text: #3fcf55;
+  --broken-bg: #3a1617; --broken-text: #ff9a9a;
+  --secret-bg: #3a2c0c; --secret-text: #f5c96a;
+  --banner-bg: #33270a; --banner-text: #f5d58a;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--page); color: var(--text);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 16px; }
+header.hero { padding: 48px 0 24px; }
+.eyebrow { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); margin: 0 0 8px; }
+h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; letter-spacing: -.01em; }
+.lede { font-size: 18px; color: var(--text-2); margin: 0; max-width: 620px; }
+.banner {
+  display: flex; gap: 10px; align-items: flex-start; margin: 24px 0 0;
+  padding: 12px 14px; border-radius: var(--radius); background: var(--banner-bg); color: var(--banner-text); font-size: 14px;
+}
+.banner b { font-weight: 600; }
+nav.steps {
+  position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--page) 88%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+}
+nav.steps ol { display: flex; gap: 4px; list-style: none; margin: 0 auto; padding: 10px 16px; max-width: 860px; overflow-x: auto; scrollbar-width: none; }
+nav.steps a {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 6px 10px;
+  border-radius: 999px; color: var(--text-2); text-decoration: none; font-size: 14px;
+}
+nav.steps a:hover { background: var(--surface-2); color: var(--text); }
+nav.steps .n { font-variant-numeric: tabular-nums; color: var(--text-3); font-size: 12px; }
+nav.steps .pending-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); opacity: .6; }
+section.step { padding: 40px 0 8px; scroll-margin-top: 56px; }
+.step-head { display: flex; gap: 14px; align-items: baseline; margin-bottom: 6px; }
+.step-num {
+  flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 15px; transform: translateY(4px);
+}
+h2 { font-size: 24px; margin: 0; letter-spacing: -.005em; }
+.say { font-size: 17px; color: var(--text-2); margin: 4px 0 18px 46px; max-width: 640px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-left: 46px; }
+.card + .card { margin-top: 12px; }
+.note { font-size: 13px; color: var(--text-3); margin: 10px 0 0; }
+.quote { font-size: 16px; margin: 0; padding-left: 12px; border-left: 3px solid var(--accent); color: var(--text); }
+.record { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.field { padding: 10px 12px; border-radius: 8px; background: var(--surface-2); }
+.field .k { font-size: 12px; color: var(--text-3); display: block; }
+.field .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+.field.secret { background: var(--secret-bg); }
+.field.secret .k, .field.secret .tag { color: var(--secret-text); }
+.tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-left: 6px; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 500; color: var(--text-3); font-size: 12px; padding: 6px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; }
+td.broken { background: var(--broken-bg); color: var(--broken-text); font-weight: 600; border-radius: 4px; }
+.splitbar { display: flex; height: 44px; border-radius: 8px; overflow: hidden; gap: 2px; font-size: 14px; font-weight: 600; }
+.splitbar div { display: flex; align-items: center; padding: 0 12px; color: #fff; }
+.splitbar .tr { background: var(--s1); }
+.splitbar .ho { background: var(--ref); }
+.legend-row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 14px; color: var(--text-2); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.tab {
+  font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-2); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.tab:hover:not([disabled]) { color: var(--text); border-color: var(--text-3); }
+.tab[aria-selected="true"] { background: var(--text); color: var(--surface); border-color: var(--text); }
+.tab[disabled] { cursor: not-allowed; opacity: .55; }
+.tab .soon { font-size: 11px; color: var(--text-3); }
+.panel[hidden] { display: none; }
+.panel-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--text-2); margin-top: 12px; }
+.stat { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
+.chart { width: 100%; height: 300px; }
+.chart.short { height: 220px; }
+.chart-title { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+.chart-sub { font-size: 13px; color: var(--text-3); margin: 0 0 6px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-left: 46px; }
+.grid2 .card { margin-left: 0; }
+.grid2 .card + .card { margin-top: 0; }
+.pending {
+  display: flex; gap: 12px; align-items: center; color: var(--text-2); font-size: 15px;
+  border: 1px dashed var(--border); border-radius: var(--radius); padding: 16px 18px; margin-left: 46px; background: transparent;
+}
+.pending .clock { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--text-3); position: relative; opacity: .7; }
+.pending .clock::before, .pending .clock::after { content: ""; position: absolute; left: 50%; top: 50%; width: 2px; background: var(--text-3); transform-origin: top; }
+.pending .clock::before { height: 8px; transform: translate(-50%, 0) rotate(180deg); }
+.pending .clock::after { height: 6px; transform: translate(-50%, 0) rotate(-90deg); }
+.rules { list-style: none; margin: 0; padding: 0; }
+.rules li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+.rules li:last-child { border-bottom: 0; }
+.pill { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; min-width: 74px; justify-content: center; }
+.pill.is-pass { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good-text); }
+.pill.is-fail { background: color-mix(in srgb, var(--critical) 16%, transparent); color: var(--critical); }
+.pill.is-pending { background: var(--surface-2); color: var(--text-3); }
+.outcome { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.outcome h3 { margin: 0; font-size: 17px; }
+.badge { font-weight: 600; font-size: 14px; padding: 6px 12px; border-radius: 8px; }
+.badge.is-good { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good-text); }
+.badge.is-warning { background: color-mix(in srgb, var(--warning) 22%, transparent); color: var(--text); }
+.badge.is-critical { background: color-mix(in srgb, var(--critical) 16%, transparent); color: var(--critical); }
+.badge.is-pending { background: var(--surface-2); color: var(--text-2); }
+.outcomes-key { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0 46px; font-size: 13px; color: var(--text-2); }
+.outcomes-key .badge { font-size: 13px; padding: 4px 10px; }
+footer { padding: 48px 0 40px; color: var(--text-3); font-size: 13px; }
+footer code { font-size: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 640px) {
+  .say, .card, .pending, .grid2, .outcomes-key { margin-left: 0; }
+  .grid2 { grid-template-columns: 1fr; }
+  .step-head { gap: 10px; }
+  header.hero { padding-top: 32px; }
+}
+</style>
+</head>
+<body>
+<header class="wrap hero">
+  <p class="eyebrow">LOBRA · Synthetic warehouse data</p>
+  <h1>Sharing warehouse data without sharing the warehouse</h1>
+  <p class="lede">A generator learns the patterns in one company's records and writes new, made-up rows. Partners get the patterns, not the people or the orders. Here is how we test whether that works, in 8 steps.</p>
+  <div class="banner" role="note">
+    <span aria-hidden="true">⚠</span>
+    <span>
+      {% if fixture_mode %}<b>Preview on fake data.</b> Every number below comes from a 50-row made-up table, so it shows how the pipeline works, not the project's results.{% else %}<b>Results on the real dataset</b>, shown only as summary numbers. Example rows are always made up.{% endif %}
+      Decision rules are <b>{{ design_status }}</b>{% if design_status != "frozen" %} until the team meeting confirms them{% endif %}. Steps 7 and 8 fill in when the privacy tests run (Sat 5 Dec).
+    </span>
+  </div>
+</header>
+
+<nav class="steps" aria-label="Steps">
+  <ol>
+    <li><a href="#problem"><span class="n">1</span> Problem</a></li>
+    <li><a href="#data"><span class="n">2</span> Real data</a></li>
+    <li><a href="#split"><span class="n">3</span> Split</a></li>
+    <li><a href="#generate"><span class="n">4</span> Generate</a></li>
+    <li><a href="#fidelity"><span class="n">5</span> Fidelity</a></li>
+    <li><a href="#utility"><span class="n">6</span> Utility</a></li>
+    <li><a href="#privacy"><span class="n">7</span> Privacy{% if not privacy %} <span class="pending-dot" title="pending"></span>{% endif %}</a></li>
+    <li><a href="#verdict"><span class="n">8</span> Verdict</a></li>
+  </ol>
+</nav>
+
+<main class="wrap">
+
+<section class="step" id="problem">
+  <div class="step-head"><span class="step-num">1</span><h2>The problem</h2></div>
+  <p class="say">Warehouses would plan better if they pooled their data, but every record names a worker, a product and how much stock a company holds.</p>
+  <div class="card">
+    <div class="record">
+      {% for f in examples.record %}
+      <div class="field{% if f.secret %} secret{% endif %}">
+        <span class="k">{{ f.name }}{% if f.secret %}<span class="tag">secret</span>{% endif %}</span>
+        <span class="v">{{ f.value }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="note">One made-up record. Highlighted fields are what a competitor or partner should never learn.</p>
+  </div>
+</section>
+
+<section class="step" id="data">
+  <div class="step-head"><span class="step-num">2</span><h2>The real data</h2></div>
+  <p class="say">Each row is one order moment: which warehouse and product, how much was in stock, how much was demanded, and whether that caused a stockout.</p>
+  <div class="card">
+    <div class="table-scroll">
+      <table>
+        <thead><tr>{% for c in column_labels %}<th{% if loop.index > 3 %} class="num"{% endif %}>{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for r in examples.sample %}
+          <tr>{% for cell in r.cells %}<td{% if loop.index > 3 %} class="num"{% endif %}>{% if loop.last %}{{ "yes" if cell.value == 1 else "no" }}{% else %}{{ cell.value }}{% endif %}</td>{% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">The rule hidden in the data: a stockout happens exactly when demand is higher than stock. Rows are from a made-up table; real rows never appear on this page.</p>
+  </div>
+</section>
+
+<section class="step" id="split">
+  <div class="step-head"><span class="step-num">3</span><h2>Split before anything else</h2></div>
+  <p class="say">We lock away part of the real orders first, so every later test is on data the generator has never seen.</p>
+  <div class="card">
+    <div class="splitbar" role="img" aria-label="{{ split.train }} training rows, {{ split.holdout }} held-out rows">
+      <div class="tr" style="flex: {{ split.train }}">{{ split.train_pct }}%</div>
+      <div class="ho" style="flex: {{ split.holdout }}">{{ 100 - split.train_pct }}%</div>
+    </div>
+    <div class="legend-row">
+      <span><span class="sw" style="background: var(--s1)"></span>Generator learns from <b class="stat">{{ "{:,}".format(split.train) }}</b> rows</span>
+      <span><span class="sw" style="background: var(--ref)"></span>Locked away: <b class="stat">{{ "{:,}".format(split.holdout) }}</b> rows</span>
+    </div>
+    <p class="quote" style="margin-top: 14px">“The generator never sees these {{ 100 - split.train_pct }}% of orders; we test on them later.”</p>
+  </div>
+</section>
+
+<section class="step" id="generate">
+  <div class="step-head"><span class="step-num">4</span><h2>Generate new rows</h2></div>
+  <p class="say">Each generator learns from the training rows and writes brand-new ones. Switch between them and look for rows that break the stockout rule.</p>
+  <div class="card">
+    <div class="tabs" role="tablist" aria-label="Generators">
+      {% for t in examples.tables %}
+      <button class="tab" role="tab" id="tab-{{ t.key }}" aria-controls="panel-{{ t.key }}"
+              aria-selected="{{ 'true' if loop.first else 'false' }}" {% if not t.available %}disabled{% endif %}>
+        {% if t.slot %}<span class="sw" style="background: var(--s{{ t.slot }}); margin: 0"></span>{% endif %}
+        {{ t.label }}{% if not t.available %} <span class="soon">{{ t.day }}</span>{% endif %}
+      </button>
+      {% endfor %}
+    </div>
+    {% for t in examples.tables if t.available %}
+    <div class="panel" role="tabpanel" id="panel-{{ t.key }}" aria-labelledby="tab-{{ t.key }}" {% if not loop.first %}hidden{% endif %}>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>{% for c in column_labels %}<th{% if loop.index > 3 %} class="num"{% endif %}>{{ c }}</th>{% endfor %}</tr></thead>
+          <tbody>
+          {% for r in t.rows %}
+            <tr>{% for cell in r.cells %}<td class="{% if loop.index > 3 %}num{% endif %}{% if cell.broken %} broken{% endif %}"{% if cell.broken %} title="Stockout flag contradicts stock and demand"{% endif %}>{% if loop.last %}{{ "yes" if cell.value == 1 else "no" }}{% else %}{{ cell.value }}{% endif %}</td>{% endfor %}</tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="panel-meta">
+        <span>{% if t.role %}{{ t.role }} · {% endif %}{{ t.n }} rows</span>
+        <span>Stockout rule kept in <span class="stat">{{ "%.0f"|format(100 * t.rule_rate) }}%</span> of rows</span>
+      </div>
+    </div>
+    {% endfor %}
+    <p class="note"><span class="sw" style="background: var(--broken-bg); outline: 1px solid var(--broken-text)"></span>Red cell: the stockout flag says “yes” while stock covers demand, or the reverse. Generated from the made-up table with seed 0.</p>
+  </div>
+</section>
+
+<section class="step" id="fidelity">
+  <div class="step-head"><span class="step-num">5</span><h2>Fidelity: does it look real?</h2></div>
+  <p class="say">We compare the synthetic columns with the real ones and check that the business rules survive.</p>
+  {% if fidelity %}
+  {% if fidelity.best and fidelity.lower %}
+  <div class="card"><p class="quote">“{{ fidelity.best.label }} scores {{ "%.2f"|format(fidelity.best.quality) }} out of 1 for matching the real columns; the weak baseline gets {{ "%.2f"|format(fidelity.lower.quality) }}. It keeps the stockout rule in {{ "%.0f"|format(100 * fidelity.best.rule) }}% of rows.”</p></div>
+  {% endif %}
+  <div class="grid2" style="margin-top: 12px">
+    <div class="card">
+      <p class="chart-title">Quality score</p>
+      <p class="chart-sub">0 to 1, higher is closer to real · line = pass mark {{ fidelity.quality_threshold }}</p>
+      <div class="chart short" id="chart-quality" role="img" aria-label="Quality score per table"></div>
+    </div>
+    <div class="card">
+      <p class="chart-title">Stockout rule kept</p>
+      <p class="chart-sub">Share of rows · line = pass mark {{ "%.0f"|format(100 * fidelity.rule_threshold) }}%</p>
+      <div class="chart short" id="chart-rule" role="img" aria-label="Share of rows keeping the stockout rule"></div>
+    </div>
+  </div>
+  {% if histogram %}
+  <div class="card" style="margin-top: 12px">
+    <p class="chart-title">{{ histogram.column }}: real vs {{ histogram.synth_label }}</p>
+    <p class="chart-sub">Number of rows per range</p>
+    <div class="chart" id="chart-hist" role="img" aria-label="Histogram of stock level, real vs synthetic"></div>
+  </div>
+  {% endif %}
+  <div class="card" style="margin-top: 12px">
+    <details><summary class="chart-sub" style="cursor: pointer; margin: 0">Table view</summary>
+      <div class="table-scroll" style="margin-top: 8px"><table>
+        <thead><tr><th>Table</th><th class="num">Quality (mean ± SD)</th><th class="num">Stockout rule kept</th></tr></thead>
+        <tbody>{% for b in fidelity.bars %}<tr><td>{{ b.label }}</td><td class="num">{{ "%.3f"|format(b.quality) }} ± {{ "%.3f"|format(b.quality_sd) }}</td><td class="num">{{ "%.1f"|format(100 * b.rule) }}%</td></tr>{% endfor %}</tbody>
+      </table></div>
+      <p class="note">Generators: mean over 5 seeds. “Unseen real rows” is the held-out real data scored the same way, the best a generator could do.</p>
+    </details>
+  </div>
+  {% else %}
+  <div class="pending"><span class="clock" aria-hidden="true"></span>Fidelity results appear here after <code>make fidelity</code>.</div>
+  {% endif %}
+</section>
+
+<section class="step" id="utility">
+  <div class="step-head"><span class="step-num">6</span><h2>Utility: is it useful?</h2></div>
+  <p class="say">We train a stockout model on synthetic rows and test it on the locked-away real orders.</p>
+  {% if utility %}
+  {% if utility.best and utility.ratio_pct %}
+  <div class="card"><p class="quote">“A model trained only on {{ utility.best.label }} data predicts real stockouts with {{ utility.ratio_pct }}% of the score of one trained on real data.”</p></div>
+  {% endif %}
+  <div class="card" style="margin-top: 12px">
+    <p class="chart-title">Stockout prediction score on unseen real orders</p>
+    <p class="chart-sub">Macro F1, 0 to 1 · gray = reference points · whiskers = SD over 5 seeds</p>
+    <div class="chart" id="chart-utility" role="img" aria-label="Model score by training data"></div>
+    <details style="margin-top: 6px"><summary class="chart-sub" style="cursor: pointer; margin: 0">Table view</summary>
+      <div class="table-scroll" style="margin-top: 8px"><table>
+        <thead><tr><th>Trained on</th><th class="num">Macro F1</th><th class="num">SD</th></tr></thead>
+        <tbody>{% for b in utility.bars %}<tr><td>{{ b.label }}</td><td class="num">{{ "%.3f"|format(b.value) }}</td><td class="num">{{ "%.3f"|format(b.sd) if b.kind == "synthetic" else "–" }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </details>
+  </div>
+  {% else %}
+  <div class="pending"><span class="clock" aria-hidden="true"></span>Utility results appear here after <code>make utility</code>.</div>
+  {% endif %}
+</section>
+
+<section class="step" id="privacy">
+  <div class="step-head"><span class="step-num">7</span><h2>Privacy: can anyone be found?</h2></div>
+  <p class="say">We play the attacker: a LOBRA partner tries to single out, link or guess real records from the synthetic table.</p>
+  <div class="card"><p class="quote">“Only one record in W3 has stock 5 and demand 119 at 03:00. If that row survives in the synthetic data, an attacker can single it out.”</p></div>
+  {% if not privacy %}
+  <div class="pending" style="margin-top: 12px"><span class="clock" aria-hidden="true"></span><span>Attack results (exact copies, distance to real rows, Anonymeter's three attacks) arrive on <b>Sat 5 Dec</b>.</span></div>
+  {% endif %}
+</section>
+
+<section class="step" id="verdict">
+  <div class="step-head"><span class="step-num">8</span><h2>Verdict for LOBRA</h2></div>
+  <p class="say">Each rule was fixed before we saw any results. Together they decide whether a company can share its synthetic table.</p>
+  {% for v in verdicts %}
+  <div class="card"{% if not loop.first %} style="margin-top: 12px"{% endif %}>
+    <div class="outcome"><h3>{{ v.label }}</h3><span class="badge is-{{ v.outcome_kind }}">{{ v.outcome }}</span></div>
+    <ul class="rules">
+      {% for r in v.rules %}
+      <li><span class="pill is-{{ r.state }}">{% if r.state == "pass" %}✓ pass{% elif r.state == "fail" %}✕ fail{% else %}… pending{% endif %}</span>{{ r.text }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% else %}
+  <div class="pending"><span class="clock" aria-hidden="true"></span>The verdict appears once a candidate generator has results.</div>
+  {% endfor %}
+  <div class="outcomes-key" aria-label="Possible outcomes">
+    <span style="align-self: center">Possible outcomes:</span>
+    <span class="badge is-good">✓ Share openly</span>
+    <span class="badge is-warning">! Share under agreement</span>
+    <span class="badge is-critical">✕ Do not share</span>
+  </div>
+</section>
+
+</main>
+
+<footer class="wrap">
+  Generated {{ generated }} from commit <code>{{ commit }}</code> by <code>make site</code>. Numbers come straight from the pipeline's results files, so this page, the report and the slides always agree.
+</footer>
+
+<script>{{ plotly_js|safe }}</script>
+<script type="application/json" id="chart-data">{{ charts_json|safe }}</script>
+<script>
+(function () {
+  // Tabs (step 4)
+  const tabs = Array.from(document.querySelectorAll('.tab:not([disabled])'));
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    tabs.forEach(t => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', on);
+      const panel = document.getElementById(t.getAttribute('aria-controls'));
+      if (panel) panel.hidden = !on;
+    });
+  }));
+
+  // Charts (steps 5, 6): colors come from the page's CSS tokens, so dark mode is selected, not flipped.
+  const data = JSON.parse(document.getElementById('chart-data').textContent);
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const slot = n => n ? css('--s' + n) : css('--ref');
+
+  function layout(extra) {
+    return Object.assign({
+      paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { family: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif', size: 12, color: css('--text-2') },
+      margin: { l: 44, r: 12, t: 8, b: 56 },
+      barcornerradius: 4, bargap: 0.5, showlegend: false,
+      xaxis: { tickfont: { color: css('--text-2') }, linecolor: css('--border'), fixedrange: true, automargin: true },
+      yaxis: { gridcolor: css('--border'), zeroline: false, tickfont: { color: css('--text-3') }, fixedrange: true },
+      hoverlabel: { bgcolor: css('--surface'), bordercolor: css('--border'), font: { color: css('--text') } },
+    }, extra || {});
+  }
+  // Bars split into two overlaid traces so whiskers appear only where there is
+  // spread over seeds; reference bars (one run) get none.
+  function bars(items, valueKey, sdKey, horizontal, hover) {
+    const make = (subset, withErr) => {
+      const vals = subset.map(b => b[valueKey]);
+      const t = {
+        type: 'bar', orientation: horizontal ? 'h' : 'v',
+        marker: { color: subset.map(b => slot(b.slot)), line: { color: css('--surface'), width: 2 } },
+        hovertemplate: hover,
+      };
+      t[horizontal ? 'y' : 'x'] = subset.map(b => b.label);
+      t[horizontal ? 'x' : 'y'] = vals;
+      if (withErr) t[horizontal ? 'error_x' : 'error_y'] = {
+        type: 'data', array: subset.map(b => b[sdKey]), color: css('--text-3'), thickness: 1.5, width: 4 };
+      return t;
+    };
+    return [make(items.filter(b => !(b[sdKey] > 0)), false), make(items.filter(b => b[sdKey] > 0), true)];
+  }
+  function vLine(x) {
+    return { type: 'line', yref: 'paper', y0: 0, y1: 1, x0: x, x1: x,
+             line: { color: css('--text-3'), width: 1.5, dash: 'dot' } };
+  }
+  function refLine(y) {
+    return { type: 'line', xref: 'paper', x0: 0, x1: 1, y0: y, y1: y,
+             line: { color: css('--text-3'), width: 1.5, dash: 'dot' } };
+  }
+  const cfg = { displayModeBar: false, responsive: true };
+
+  function draw() {
+    const f = data.fidelity;
+    if (f && document.getElementById('chart-quality')) {
+      // Horizontal bars: long table names stay readable in a half-width card.
+      const hbar = (key, sdKey, threshold, fmt, hover) => {
+        const order = f.bars.map(b => b.label).reverse();
+        return [bars(f.bars, key, sdKey, true, hover), layout({
+          barmode: 'overlay', margin: { l: 8, r: 16, t: 4, b: 32 }, bargap: 0.45,
+          xaxis: { range: [0, 1], tickformat: fmt, gridcolor: css('--border'), zeroline: false,
+                   tickfont: { color: css('--text-3') }, fixedrange: true },
+          yaxis: { automargin: true, tickfont: { color: css('--text-2') }, fixedrange: true, ticksuffix: '  ',
+                   categoryorder: 'array', categoryarray: order },
+          shapes: [vLine(threshold)],
+        })];
+      };
+      Plotly.react('chart-quality', ...hbar('quality', 'quality_sd', f.quality_threshold, '.1f',
+        '%{y}<br>Quality %{x:.3f}<extra></extra>'), cfg);
+      Plotly.react('chart-rule', ...hbar('rule', 'rule_sd', f.rule_threshold, '.0%',
+        '%{y}<br>%{x:.1%} of rows<extra></extra>'), cfg);
+    }
+    const h = data.histogram;
+    if (h && document.getElementById('chart-hist')) {
+      Plotly.react('chart-hist', [
+        { type: 'bar', name: 'Real', x: h.centers, y: h.real, marker: { color: css('--ref') },
+          hovertemplate: 'Real · stock ≈ %{x}<br>%{y} rows<extra></extra>' },
+        { type: 'bar', name: h.synth_label, x: h.centers, y: h.synth, marker: { color: slot(h.synth_slot) },
+          hovertemplate: h.synth_label + ' · stock ≈ %{x}<br>%{y} rows<extra></extra>' },
+      ], layout({ barmode: 'group', bargap: 0.2, bargroupgap: 0.08, showlegend: true,
+                  legend: { orientation: 'h', y: 1.12, x: 0, font: { color: css('--text-2') } },
+                  margin: { l: 44, r: 12, t: 28, b: 40 } }), cfg);
+    }
+    const u = data.utility;
+    if (u && document.getElementById('chart-utility')) {
+      Plotly.react('chart-utility', bars(u.bars, 'value', 'sd', false, 'Trained on %{x}<br>Macro F1 %{y:.3f}<extra></extra>'),
+        layout({ barmode: 'overlay',
+                 xaxis: Object.assign(layout().xaxis, { categoryorder: 'array', categoryarray: u.bars.map(b => b.label) }),
+                 yaxis: Object.assign(layout().yaxis, { range: [0, 1] }) }), cfg);
+    }
+  }
+  draw();
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+</script>
+</body>
+</html>
