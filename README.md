@@ -69,7 +69,8 @@ Dockerfile, .github/workflows/ci.yml, Makefile
 ## Progress against the plan
 
 - [x] **Wed 2 Dec**: audit as code + notebook, private repo, Docker, CI skeleton, data guard
-- [ ] Thu 3 Dec am: meeting freezes RQs, thresholds, threat model (update `config.py`, then tag)
+- [x] Thu 3 Dec am (prep): research design written up in [`docs/research_design.md`](docs/research_design.md); decision rules coded in `src/report.py`
+- [ ] Thu 3 Dec am (meeting): confirm the design, close the 3 gaps, set `design_status = "frozen"`, tag `design-frozen`
 - [ ] Thu 3 Dec pm: `prepare.py` + independent sampling + GaussianCopula end to end; dummy/TRTR; fidelity rules
 - [ ] Fri 4 Dec: CTGAN + SMOTE, 5-seed loop; TSTR + small real; copies + DCR
 - [ ] Sat 5 Dec: Anonymeter; report table and figures; bootstrap + sensitivity; demo site steps 1-4
