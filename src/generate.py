@@ -1,20 +1,40 @@
-"""Generators x seeds -> synthetic tables in data/synthetic/.
+"""Generators x seeds -> synthetic tables in <synthetic_dir>/<generator>/seed<k>.csv.
 
-Owner: Gia. Schedule: independent sampling + GaussianCopula Thu 3 Dec pm,
-CTGAN + SMOTE + 5-seed loop Fri 4 Dec.
+Owner: Gia. Schedule: independent sampling + GaussianCopula Thu 3 Dec pm (done),
+CTGAN + SMOTE Fri 4 Dec.
 
 Generators (config.generation.generators):
     independent      lower bound: each column drawn separately from real_train
     gaussian_copula  candidate 1 (SDV)
-    ctgan            candidate 2 (SDV), start at config.generation.ctgan_epochs
-    smote            leaky reference (SMOTENC from imbalanced-learn)
-Every synthetic table has the same row count, columns and dtypes as real_train.
+    ctgan            candidate 2 (SDV), start at config.generation.ctgan_epochs   [Fri]
+    smote            leaky reference (SMOTENC from imbalanced-learn)              [Fri]
+Every synthetic table has the same row count, columns and dtypes as real_train,
+and only real_train is ever passed in.
+
+    python -m src.generate                         # all implemented generators, all seeds
+    python -m src.generate --generators independent --seeds 0
 """
 
 from __future__ import annotations
 
+import argparse
+import warnings
+from collections.abc import Callable
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
+
+from config import settings
+
+C = settings.columns
+TABLE = "warehouse"
+Generator = Callable[[pd.DataFrame, int], pd.DataFrame]
+
+
+def _match_schema(synth: pd.DataFrame, real: pd.DataFrame) -> pd.DataFrame:
+    """Same columns, order and dtypes as the real table (leakage control #5)."""
+    return synth[list(real.columns)].astype(real.dtypes.to_dict()).reset_index(drop=True)
 
 
 def independent_sample(real: pd.DataFrame, seed: int, n: int | None = None) -> pd.DataFrame:
@@ -26,11 +46,81 @@ def independent_sample(real: pd.DataFrame, seed: int, n: int | None = None) -> p
     out = {
         col: real[col].to_numpy()[rng.integers(0, len(real), n)] for col in real.columns
     }
-    return pd.DataFrame(out, columns=real.columns).astype(real.dtypes.to_dict())
+    return _match_schema(pd.DataFrame(out), real)
+
+
+def sdv_metadata(real: pd.DataFrame):
+    """SDV metadata from config column roles, in the data's column order. Explicit
+    roles stop SDV from guessing that Product_ID-like strings are identifiers."""
+    from sdv.metadata import Metadata
+
+    categorical = set(C.categorical) | {C.target}
+    md = Metadata()
+    md.add_table(TABLE)
+    for col in real.columns:
+        md.add_column(
+            col, sdtype="categorical" if col in categorical else "numerical", table_name=TABLE
+        )
+    md.validate()
+    return md
+
+
+def gaussian_copula(real: pd.DataFrame, seed: int) -> pd.DataFrame:
+    """Candidate 1. SDV fixes its own random state, so without an explicit seed every
+    run returns the same table; the seed must be set after fit()."""
+    from sdv.single_table import GaussianCopulaSynthesizer
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message=".*save_to_json.*")
+        synth = GaussianCopulaSynthesizer(sdv_metadata(real))
+        synth.fit({TABLE: real})
+    synth._set_random_state(seed)
+    out = synth.sample(len(real))
+    return _match_schema(out[TABLE] if isinstance(out, dict) else out, real)
+
+
+GENERATORS: dict[str, Generator] = {
+    "independent": independent_sample,
+    "gaussian_copula": gaussian_copula,
+}
+
+
+def table_path(generator: str, seed: int, synthetic_dir: Path | None = None) -> Path:
+    return (synthetic_dir or settings.paths.synthetic_dir) / generator / f"seed{seed}.csv"
+
+
+def generate_all(
+    real_train: pd.DataFrame,
+    generators: list[str],
+    seeds: list[int],
+    synthetic_dir: Path | None = None,
+) -> list[Path]:
+    written = []
+    for name in generators:
+        if name not in GENERATORS:
+            print(f"skip {name:16s} not implemented yet (scheduled Fri 4 Dec)")
+            continue
+        for seed in seeds:
+            synth = GENERATORS[name](real_train, seed)
+            path = table_path(name, seed, synthetic_dir)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            synth.to_csv(path, index=False)
+            consistency = (
+                (synth[C.demand] > synth[C.stock]).astype(int) == synth[C.target]
+            ).mean()
+            print(f"{name:16s} seed {seed}  {len(synth)} rows  stockout rule {consistency:.1%}")
+            written.append(path)
+    return written
 
 
 def main() -> None:
-    raise NotImplementedError("Generation loop lands Thu 3 Dec pm (see module docstring).")
+    from src.prepare import load_split
+
+    parser = argparse.ArgumentParser(description="Generate synthetic tables.")
+    parser.add_argument("--generators", nargs="+", default=settings.generation.generators)
+    parser.add_argument("--seeds", nargs="+", type=int, default=settings.generation.seeds)
+    args = parser.parse_args()
+    generate_all(load_split("real_train"), args.generators, args.seeds)
 
 
 if __name__ == "__main__":
