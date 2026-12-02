@@ -34,7 +34,7 @@ Copy the Warehouse IoT CSV from Teams to `data/raw/warehouse_iot.csv`, or point 
 | `make guard` | fail if real data or notebook outputs are tracked |
 | `make e2e` | Thursday milestone on real data: prepare -> generate -> fidelity -> utility |
 | `make e2e-fixture` | the same on the fake fixture (outputs in `data/fixture/`, `results/fixture/`; CI runs this) |
-| `make all` | full pipeline incl. privacy, stats, report (stubs until Fri-Sat) |
+| `make all` | full pipeline incl. privacy, stats, report (privacy, stats, report are stubs until Fri-Sat) |
 | `make site-fixture` then `make serve` | build the 8-step demo site on fake data and open http://127.0.0.1:8765 |
 | `make site` | demo site from real-data results (aggregates only; example rows always fake) |
 | `make docker-build` / `make docker-test` | reproducible runs in Docker |
@@ -52,16 +52,21 @@ scripts/             make_fixture.py, check_no_real_data.py, install_hooks.py
 src/
   audit.py           2 Dec audit: profile, rules, correlations, baselines      [done]
   prepare.py         clean, flatten, split -> real_train / real_holdout / small [done]
-  generate.py        independent + GaussianCopula done; CTGAN, SMOTE           [Fri, Gia]
+  generate.py        independent, GaussianCopula, CTGAN, SMOTE x 5 seeds       [done]
   fidelity.py        SDMetrics + business rules                                [done, Mahedi reviews]
   utility.py         dummy, TRTR, small-real, TSTR (XGBoost)                    [done, Ali reviews]
-  privacy.py         copies, DCR, Anonymeter                                    [Fri-Sat]
-  stats.py           bootstrap CIs, Cliff's delta                               [Fri-Sat, Ali]
-  report.py          decision rules done; results table, figures                [Sat, Gia]
-  site.py            8-step demo page -> site/index.html (steps 1-6 + verdict)  [steps 7-8 Sat]
+  privacy.py         copies + DCR [Fri, Mahedi M1]; Anonymeter [Sat, Ali A3]
+  stats.py           bootstrap CIs, Cliff's delta                               [Fri, Ali A2]
+  report.py          rules done; table + sensitivity [Ali A4]; figures [Mahedi M3]
+  site.py            8-step demo page -> site/index.html (steps 1-6 + verdict)  [step 7: Ali A5]
 tests/               pytest; fixtures/warehouse_fake.csv
 Dockerfile, .github/workflows/ci.yml, Makefile
 ```
+
+## Who does what
+
+From Fri 4 Dec, Ali and Mahedi own all remaining tasks; Gia reviews and merges their PRs.
+Task list, recipes and dependencies: [`docs/work_assignment.md`](docs/work_assignment.md).
 
 ## Git workflow
 
@@ -77,15 +82,17 @@ Dockerfile, .github/workflows/ci.yml, Makefile
 - [x] Thu 3 Dec am (prep): research design written up in [`docs/research_design.md`](docs/research_design.md); decision rules coded in `src/report.py`
 - [ ] Thu 3 Dec am (meeting): confirm the design, close the 3 gaps, set `design_status = "frozen"`, tag `design-frozen`
 - [x] Thu 3 Dec pm: `prepare.py` + independent sampling + GaussianCopula end to end; dummy/TRTR (+ TSTR, small real); fidelity rules. `make e2e-fixture` green; real-data run pending the CSV
-- [ ] Fri 4 Dec: CTGAN + SMOTE; stats.py (bootstrap CIs); copies + DCR
+- [x] Fri 4 Dec (pipeline): CTGAN + SMOTE, all four generators x 5 seeds (step 5, done Thu)
+- [ ] Fri 4 Dec: real-data run (Ali A1); stats.py (Ali A2); copies + DCR (Mahedi M1); Ch 3/4 drafts (Mahedi M2)
 - [x] Demo site started early (Thu): steps 1-6 and verdict panel live on fixture; CI uploads it as an artifact
-- [ ] Sat 5 Dec: Anonymeter; report table and figures; bootstrap + sensitivity; demo site step 7
-- [ ] Sun 6 Dec: Ch 4/5/8 text from `report.py`; demo site steps 5-8
+- [ ] Sat 5 Dec: Anonymeter (Ali A3); results table + sensitivity (Ali A4); figures (Mahedi M3); site step 7 (Ali A5); 18:00 numbers to Ch 6/7 writers (Mahedi M4)
+- [ ] Sun 6 Dec: Ch 5 + utility slides (Ali A6); Ch 4/8 + privacy/verdict slides + Word merge (Mahedi M5, M6)
+- [ ] Mon 7 Dec: cross-review of numbers against the CSVs (Ali A7, Mahedi M7)
 
 ## Open items to confirm
 
 * SDV fixes its own random state: an unseeded synthesizer returns the same table every run.
-  `generate.py` sets the seed after `fit()`; keep it that way for CTGAN.
+  `generate.py` sets the seed after `fit()` (and seeds torch/numpy before CTGAN's `fit()`).
 * Anonymeter pins numpy<1.27 (no Python 3.13 wheels). Run `privacy.py` in Docker or a 3.12 env.
 
 * Route and Shelf column names in `config.py` (`Route_ID`, `Shelf_ID`) are placeholders until

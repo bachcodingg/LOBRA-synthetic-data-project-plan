@@ -1,6 +1,6 @@
 """Statistics: mean +- SD over seeds, 95% CIs, bootstrap, Cliff's delta.
 
-Owner: Ali. Schedule: Fri 4 Dec; bootstrap and sensitivity Sat 5 Dec.
+Owner: Ali (task A2 in docs/work_assignment.md). Schedule: Fri 4 Dec.
 
 Done: mean_ci (t-interval over seeds), needed by the decision rules and the demo site.
 To do (Ali):
