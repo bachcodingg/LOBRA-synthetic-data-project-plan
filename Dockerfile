@@ -1,7 +1,4 @@
-# Reproducible runs for lobra-synth (Technical Plan v2: Docker).
-#   docker build -t lobra-synth .                          # full stack (SDV, CTGAN on CPU)
-#   docker build --build-arg WITH_GEN=0 -t lobra-synth .   # core only (fast, used by CI)
-#   docker run --rm -v "$PWD/data:/app/data" -v "$PWD/results:/app/results" lobra-synth make all
+
 FROM python:3.12-slim
 
 ARG WITH_GEN=1
