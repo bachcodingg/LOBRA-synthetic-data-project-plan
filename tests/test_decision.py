@@ -74,9 +74,45 @@ def test_looser_threshold_inside_sensitivity_range_changes_verdict():
     assert verdict(replace(PASS, tstr=0.85, small_real=0.80), th)[0] is Outcome.SHARE_OPENLY
 
 
-def test_missing_attack_result_is_an_error():
-    with pytest.raises(ValueError):
-        evaluate_rules(replace(PASS, attack_risk_ci_high={"singling_out": 0.01}))
+def test_missing_evidence_is_pending_not_an_error():
+    ev = replace(PASS, attack_risk_ci_high={"singling_out": 0.01})
+    rules = evaluate_rules(ev)
+    assert rules["privacy_linkability"] is None and rules["privacy_singling_out"] is True
+    assert verdict(ev)[0] is Outcome.PENDING
+
+
+def test_hard_failure_decides_even_while_privacy_is_pending():
+    ev = Evidence(tstr=0.5, trtr=0.99, small_real=0.9)
+    assert verdict(ev)[0] is Outcome.DO_NOT_SHARE
+
+
+def test_nan_counts_as_pending():
+    assert evaluate_rules(replace(PASS, small_real=float("nan")))["utility_practical"] is None
+
+
+def test_evidence_from_results_aggregates_seeds():
+    import pandas as pd
+    from src.report import evidence_from_results
+
+    fid = pd.DataFrame({
+        "generator": ["independent"] * 3 + ["gaussian_copula"] * 3,
+        "quality_score": [0.60, 0.61, 0.62, 0.84, 0.85, 0.86],
+        "stockout_rule_consistency": [0.56, 0.57, 0.58, 0.96, 0.97, 0.98],
+        "capacity_violation_rate": [0.03] * 6, "range_violation_rate": [0.0] * 6,
+        "unseen_category_rate": [0.0] * 6,
+    })
+    utl = pd.DataFrame({
+        "role": ["floor", "ceiling", "practical", "TSTR", "TSTR"],
+        "train_set": ["dummy", "TRTR", "small_real", "gaussian_copula", "gaussian_copula"],
+        "macro_f1": [0.41, 0.99, 0.90, 0.94, 0.96],
+    })
+    ev = evidence_from_results("gaussian_copula", fid, utl)
+    assert ev.quality_score == pytest.approx(0.85)
+    assert ev.tstr == pytest.approx(0.95)
+    assert ev.lower_bound_quality_ci_high < ev.quality_ci_low
+    rules = evaluate_rules(ev)
+    assert rules["fidelity_quality"] and rules["utility_ratio"] and rules["utility_practical"]
+    assert verdict(ev)[0] is Outcome.PENDING  # privacy not run yet
 
 
 def test_design_status_is_explicit():
