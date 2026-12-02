@@ -59,16 +59,16 @@ def business_rules(synth: pd.DataFrame, real: pd.DataFrame) -> dict[str, float]:
 
 # --------------------------------------------------------------------------- SDMetrics
 def sdmetrics_scores(synth: pd.DataFrame, real: pd.DataFrame) -> dict[str, float]:
-    from sdmetrics.reports.single_table.diagnostic_report import DiagnosticReport
-    from sdmetrics.reports.single_table.quality_report import QualityReport
+    from sdmetrics.reports import DiagnosticReport, QualityReport
 
-    metadata = sdv_metadata(real).to_dict()["tables"][TABLE]
+    metadata = sdv_metadata(real).to_dict()
+    real_data, synth_data = {TABLE: real}, {TABLE: synth}
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         quality = QualityReport()
-        quality.generate(real, synth, metadata, verbose=False)
+        quality.generate(real_data, synth_data, metadata, verbose=False)
         diagnostic = DiagnosticReport()
-        diagnostic.generate(real, synth, metadata, verbose=False)
+        diagnostic.generate(real_data, synth_data, metadata, verbose=False)
     q = quality.get_properties().set_index("Property")["Score"]
     d = diagnostic.get_properties().set_index("Property")["Score"]
     return {

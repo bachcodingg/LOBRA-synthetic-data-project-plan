@@ -7,13 +7,21 @@ from config import settings
 from src.generate import GENERATORS, generate_all, table_path
 from src.prepare import clean, split
 
+import importlib.util
+
+needs_sdv = pytest.mark.skipif(
+    importlib.util.find_spec("sdv") is None, reason="SDV not installed (core-only image)"
+)
+
 
 @pytest.fixture(scope="module")
 def train() -> pd.DataFrame:
     return split(clean(pd.read_csv(settings.paths.fixture))).real_train
 
 
-@pytest.mark.parametrize("name", sorted(GENERATORS))
+@pytest.mark.parametrize(
+    "name", [pytest.param(g, marks=needs_sdv) if g != "independent" else g for g in GENERATORS]
+)
 def test_synthetic_table_matches_real_schema(name, train):
     synth = GENERATORS[name](train, 0)
     assert list(synth.columns) == list(train.columns)
@@ -21,13 +29,16 @@ def test_synthetic_table_matches_real_schema(name, train):
     assert len(synth) == len(train)
 
 
-@pytest.mark.parametrize("name", sorted(GENERATORS))
+@pytest.mark.parametrize(
+    "name", [pytest.param(g, marks=needs_sdv) if g != "independent" else g for g in GENERATORS]
+)
 def test_same_seed_same_table_different_seed_different_table(name, train):
     a, b, c = (GENERATORS[name](train, s) for s in (0, 0, 1))
     pd.testing.assert_frame_equal(a, b)
     assert not a.equals(c)
 
 
+@needs_sdv
 def test_categories_come_from_real_train(train):
     synth = GENERATORS["gaussian_copula"](train, 0)
     for col in settings.columns.categorical:

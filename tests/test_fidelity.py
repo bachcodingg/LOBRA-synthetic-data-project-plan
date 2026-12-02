@@ -7,6 +7,12 @@ from config import settings
 from src import fidelity
 from src.prepare import clean, split
 
+import importlib.util
+
+needs_sdv = pytest.mark.skipif(
+    importlib.util.find_spec("sdv") is None, reason="SDV not installed (core-only image)"
+)
+
 C = settings.columns
 
 
@@ -41,6 +47,7 @@ def test_real_data_against_itself_is_clean(train):
     assert rules["unseen_category_rate"] == 0.0
 
 
+@needs_sdv
 def test_sdmetrics_scores_are_in_unit_interval(train):
     scores = fidelity.sdmetrics_scores(train.sample(frac=1, random_state=0), train)
     assert all(0 <= v <= 1 for v in scores.values())

@@ -16,7 +16,7 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY requirements.txt requirements-gen.txt ./
+COPY requirements*.txt ./
 RUN pip install -r requirements.txt \
  && if [ "$WITH_GEN" = "1" ]; then \
       pip install torch --index-url https://download.pytorch.org/whl/cpu \
@@ -27,3 +27,4 @@ COPY . .
 
 # Real data is mounted at runtime into /app/data; it is never baked into the image.
 CMD ["make", "test", "audit-fixture"]
+# Full image: docker run --rm lobra-synth make e2e-fixture

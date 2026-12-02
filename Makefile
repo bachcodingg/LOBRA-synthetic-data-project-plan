@@ -5,13 +5,16 @@ PY ?= python
         prepare generate evaluate report site all docker-build docker-test clean
 
 help:            ## list targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
 install:         ## core deps (audit, models, tests)
 	$(PY) -m pip install -r requirements.txt
 
-install-gen:     ## + SDV, Anonymeter, imbalanced-learn
+install-gen:     ## + SDV, imbalanced-learn (generators)
 	$(PY) -m pip install -r requirements-gen.txt
+
+install-privacy: ## + Anonymeter (needs Python <= 3.12)
+	$(PY) -m pip install -r requirements-privacy.txt
 
 hooks:           ## install the git pre-commit data guard
 	$(PY) scripts/install_hooks.py
@@ -34,28 +37,49 @@ guard:           ## fail if real data or notebook outputs are tracked
 prepare:         ## clean + split -> real_train / real_holdout / real_small
 	$(PY) -m src.prepare
 
-generate: prepare  ## 4 generators x 5 seeds
+generate:        ## generators x 5 seeds (needs prepare)
 	$(PY) -m src.generate
 
-evaluate: generate ## fidelity, utility, privacy, stats
+fidelity:        ## SDMetrics + business rules (needs generate)
 	$(PY) -m src.fidelity
+
+utility:         ## dummy, TRTR, small-real, TSTR (needs generate)
 	$(PY) -m src.utility
+
+privacy:         ## copies, DCR, Anonymeter (needs generate)
 	$(PY) -m src.privacy
+
+stats:           ## bootstrap CIs, Cliff's delta
 	$(PY) -m src.stats
 
-report: evaluate ## results table, figures, chapter 8 verdict
+evaluate: fidelity utility privacy stats  ## all evaluation steps
+
+report:          ## results table, figures, chapter 8 verdict
 	$(PY) -m src.report
+
+e2e:             ## Thursday milestone: prepare -> generate -> fidelity -> utility
+	$(MAKE) prepare
+	$(MAKE) generate
+	$(MAKE) fidelity
+	$(MAKE) utility
+
+e2e-fixture:     ## the same on the fake fixture (what CI runs)
+	$(MAKE) e2e LOBRA_FIXTURE=1
 
 site:            ## demo website -> site/index.html
 	$(PY) -m src.site
 
-all: report      ## full pipeline
+all:             ## full pipeline
+	$(MAKE) prepare
+	$(MAKE) generate
+	$(MAKE) evaluate
+	$(MAKE) report
 
 docker-build:    ## build the reproducible image
 	docker build -t lobra-synth .
 
-docker-test:     ## run tests + fixture audit inside the image
-	docker run --rm lobra-synth make test audit-fixture
+docker-test:     ## run tests + fixture e2e inside the image
+	docker run --rm lobra-synth make test e2e-fixture
 
 clean:           ## remove generated outputs (keeps data/raw)
-	$(PY) -c "import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ['data/processed','data/synthetic','results','site']]"
+	$(PY) -c "import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ['data/processed','data/synthetic','data/fixture','results','site']]"
