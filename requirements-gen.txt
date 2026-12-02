@@ -1,6 +1,4 @@
-# Generators and privacy attacks (heavy: pulls in torch). Installed in Docker and
-# locally from Thu 3 Dec; CI skips these until it runs generation on the fixture.
+# Generators (heavy: pulls in torch; install the CPU wheel first, see Dockerfile/CI).
 -r requirements.txt
 sdv>=1.15
-anonymeter>=1.0
 imbalanced-learn>=0.12

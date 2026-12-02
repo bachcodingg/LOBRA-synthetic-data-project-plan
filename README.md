@@ -16,7 +16,8 @@ Research questions, thresholds and the threat model are fixed there and encoded 
 
 ```bash
 python -m pip install -r requirements.txt       # core: audit, models, tests
-python -m pip install -r requirements-gen.txt   # + SDV, Anonymeter, imbalanced-learn (from Thu 3 Dec)
+python -m pip install -r requirements-gen.txt   # + SDV, imbalanced-learn (generators)
+python -m pip install -r requirements-privacy.txt  # + Anonymeter (Python <= 3.12 only; or use Docker)
 make hooks                                      # install the data guard pre-commit hook (do this once)
 ```
 
@@ -31,7 +32,9 @@ Copy the Warehouse IoT CSV from Teams to `data/raw/warehouse_iot.csv`, or point 
 | `make audit` | dataset audit on the real data (aggregates only) |
 | `make audit-fixture` | the same audit on the fake fixture (what CI runs) |
 | `make guard` | fail if real data or notebook outputs are tracked |
-| `make all` | prepare -> generate -> evaluate -> report (stubs until Thu-Sat) |
+| `make e2e` | Thursday milestone on real data: prepare -> generate -> fidelity -> utility |
+| `make e2e-fixture` | the same on the fake fixture (outputs in `data/fixture/`, `results/fixture/`; CI runs this) |
+| `make all` | full pipeline incl. privacy, stats, report (stubs until Fri-Sat) |
 | `make docker-build` / `make docker-test` | reproducible runs in Docker |
 
 Ch 3 audit notebook: [`notebooks/01_dataset_audit.ipynb`](notebooks/01_dataset_audit.ipynb).
@@ -46,13 +49,13 @@ notebooks/           01_dataset_audit.ipynb (Ch 3)
 scripts/             make_fixture.py, check_no_real_data.py, install_hooks.py
 src/
   audit.py           2 Dec audit: profile, rules, correlations, baselines      [done]
-  prepare.py         clean, flatten, split -> real_train / real_holdout / small [Thu, Gia]
-  generate.py        4 generators x 5 seeds (independent sampler done)          [Thu-Fri, Gia]
-  fidelity.py        SDMetrics + business rules                                [Thu, Mahedi]
-  utility.py         dummy, TRTR, small-real, TSTR (XGBoost)                    [Thu-Fri, Ali]
+  prepare.py         clean, flatten, split -> real_train / real_holdout / small [done]
+  generate.py        independent + GaussianCopula done; CTGAN, SMOTE           [Fri, Gia]
+  fidelity.py        SDMetrics + business rules                                [done, Mahedi reviews]
+  utility.py         dummy, TRTR, small-real, TSTR (XGBoost)                    [done, Ali reviews]
   privacy.py         copies, DCR, Anonymeter                                    [Fri-Sat]
   stats.py           bootstrap CIs, Cliff's delta                               [Fri-Sat, Ali]
-  report.py          results table, figures, Ch 8 verdict                       [Sat, Gia]
+  report.py          decision rules done; results table, figures                [Sat, Gia]
   site.py            8-step demo page -> site/index.html                        [Sat-Sun, Gia]
 tests/               pytest; fixtures/warehouse_fake.csv
 Dockerfile, .github/workflows/ci.yml, Makefile
@@ -71,12 +74,16 @@ Dockerfile, .github/workflows/ci.yml, Makefile
 - [x] **Wed 2 Dec**: audit as code + notebook, private repo, Docker, CI skeleton, data guard
 - [x] Thu 3 Dec am (prep): research design written up in [`docs/research_design.md`](docs/research_design.md); decision rules coded in `src/report.py`
 - [ ] Thu 3 Dec am (meeting): confirm the design, close the 3 gaps, set `design_status = "frozen"`, tag `design-frozen`
-- [ ] Thu 3 Dec pm: `prepare.py` + independent sampling + GaussianCopula end to end; dummy/TRTR; fidelity rules
-- [ ] Fri 4 Dec: CTGAN + SMOTE, 5-seed loop; TSTR + small real; copies + DCR
+- [x] Thu 3 Dec pm: `prepare.py` + independent sampling + GaussianCopula end to end; dummy/TRTR (+ TSTR, small real); fidelity rules. `make e2e-fixture` green; real-data run pending the CSV
+- [ ] Fri 4 Dec: CTGAN + SMOTE; stats.py (bootstrap CIs); copies + DCR
 - [ ] Sat 5 Dec: Anonymeter; report table and figures; bootstrap + sensitivity; demo site steps 1-4
 - [ ] Sun 6 Dec: Ch 4/5/8 text from `report.py`; demo site steps 5-8
 
 ## Open items to confirm
+
+* SDV fixes its own random state: an unseeded synthesizer returns the same table every run.
+  `generate.py` sets the seed after `fit()`; keep it that way for CTGAN.
+* Anonymeter pins numpy<1.27 (no Python 3.13 wheels). Run `privacy.py` in Docker or a 3.12 env.
 
 * Route and Shelf column names in `config.py` (`Route_ID`, `Shelf_ID`) are placeholders until
   checked against the raw file header. `make audit` lists any mismatch under `unmapped_columns`.
