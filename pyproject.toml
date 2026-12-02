@@ -1,5 +1,5 @@
 [project]
-name = "lobra-synth"
+name = "LOBRA"
 version = "0.1.0"
 description = "Synthetic warehouse data for LOBRA: fidelity, utility and privacy evaluation"
 requires-python = ">=3.11"
