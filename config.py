@@ -26,17 +26,26 @@ def _env_path(var: str, default: Path) -> Path:
     return Path(value) if value else default
 
 
+FIXTURE = ROOT / "tests" / "fixtures" / "warehouse_fake.csv"
+
+# LOBRA_FIXTURE=1 runs the whole pipeline on the 50-row fake fixture (CI, demo site)
+# and keeps its outputs apart from real-data outputs.
+FIXTURE_MODE = os.environ.get("LOBRA_FIXTURE", "").lower() in {"1", "true", "yes"}
+_DATA = ROOT / "data" / "fixture" if FIXTURE_MODE else ROOT / "data"
+_RESULTS = ROOT / "results" / "fixture" if FIXTURE_MODE else ROOT / "results"
+
+
 class Paths(BaseModel):
     # Real data is copied here from the Teams folder; override with LOBRA_RAW_DATA.
     raw_data: Path = Field(
-        default_factory=lambda: _env_path(
-            "LOBRA_RAW_DATA", ROOT / "data" / "raw" / "warehouse_iot.csv"
-        )
+        default_factory=lambda: FIXTURE
+        if FIXTURE_MODE
+        else _env_path("LOBRA_RAW_DATA", ROOT / "data" / "raw" / "warehouse_iot.csv")
     )
-    fixture: Path = ROOT / "tests" / "fixtures" / "warehouse_fake.csv"
-    processed_dir: Path = ROOT / "data" / "processed"
-    synthetic_dir: Path = ROOT / "data" / "synthetic"
-    results_dir: Path = ROOT / "results"
+    fixture: Path = FIXTURE
+    processed_dir: Path = _DATA / "processed"
+    synthetic_dir: Path = _DATA / "synthetic"
+    results_dir: Path = _RESULTS
     site_dir: Path = ROOT / "site"
 
 
