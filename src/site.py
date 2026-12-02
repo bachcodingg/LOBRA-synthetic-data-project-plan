@@ -30,7 +30,7 @@ import pandas as pd
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from config import FIXTURE_MODE, ROOT, settings
-from src.generate import GENERATORS
+from src.generate import GENERATORS, REQUIRES
 from src.prepare import clean, split
 from src.report import RULE_LABELS, evaluate_rules, evidence_from_results, verdict
 
@@ -100,11 +100,13 @@ def fixture_examples() -> dict:
                "rows": _rows(train, 6), "rule_rate": _rule_rate(train), "n": len(train)}]
     for key, info in GENERATOR_INFO.items():
         available = key in GENERATORS and (
-            key == "independent" or importlib.util.find_spec("sdv") is not None
+            key not in REQUIRES or importlib.util.find_spec(REQUIRES[key]) is not None
         )
         entry = {"key": key, **info, "available": available}
         if available:
-            synth = GENERATORS[key](train, 0)
+            # Examples are from the 50-row fixture, so CTGAN always uses the short run.
+            extra = {"epochs": settings.generation.ctgan_epochs_fixture} if key == "ctgan" else {}
+            synth = GENERATORS[key](train, 0, **extra)
             entry |= {"rows": _rows(synth, 6), "rule_rate": _rule_rate(synth), "n": len(synth)}
         tables.append(entry)
 

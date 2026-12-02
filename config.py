@@ -124,6 +124,13 @@ class Generation(BaseModel):
     seeds: list[int] = [0, 1, 2, 3, 4]
     generators: list[str] = ["independent", "gaussian_copula", "ctgan", "smote"]
     ctgan_epochs: int = 300  # raise only if quality improves on seed 0
+    # The 50-row fixture only proves the code path; 300 epochs there costs ~35 s/seed.
+    ctgan_epochs_fixture: int = 10
+    smote_k_neighbors: int = 5  # capped at (smallest class size - 1)
+
+    @property
+    def effective_ctgan_epochs(self) -> int:
+        return self.ctgan_epochs_fixture if FIXTURE_MODE else self.ctgan_epochs
 
 
 class Threshold(BaseModel):

@@ -1,7 +1,8 @@
 """Results table, figures and the chapter 8 verdict.
 
-Owner: Gia. Schedule: decision rules Thu 3 Dec (design freeze); results table,
-figures and sensitivity rerun Sat 5 Dec.
+Owner: decision rules Gia (Thu 3 Dec, done). Results table, verdict and sensitivity
+rerun: Ali (task A4); fidelity figures: Mahedi (task M3); Sat 5 Dec. See
+docs/work_assignment.md.
 
 The decision rules below are written before any generator runs (Technical Plan v2,
 "Research questions and decision criteria"; docs/research_design.md). They take one
@@ -186,7 +187,9 @@ def evidence_from_results(
 def main() -> None:
     if settings.design_status != "frozen":
         print("WARNING: decision rules are still 'proposed' (config.design_status).")
-    raise NotImplementedError("Results table and figures are scheduled for Sat 5 Dec (owner: Gia).")
+    raise NotImplementedError(
+        "Results table + sensitivity (Ali, A4) and figures (Mahedi, M3): Sat 5 Dec."
+    )
 
 
 if __name__ == "__main__":
