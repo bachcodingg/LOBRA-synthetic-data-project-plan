@@ -66,8 +66,15 @@ e2e:             ## Thursday milestone: prepare -> generate -> fidelity -> utili
 e2e-fixture:     ## the same on the fake fixture (what CI runs)
 	$(MAKE) e2e LOBRA_FIXTURE=1
 
-site:            ## demo website -> site/index.html
+site:            ## demo website -> site/index.html (results from results/)
 	$(PY) -m src.site
+
+site-fixture:    ## demo website from the fake-fixture pipeline
+	$(MAKE) e2e-fixture
+	$(MAKE) site LOBRA_FIXTURE=1
+
+serve:           ## open the demo site at http://127.0.0.1:8765
+	$(PY) -m http.server 8765 --bind 127.0.0.1 --directory site
 
 all:             ## full pipeline
 	$(MAKE) prepare

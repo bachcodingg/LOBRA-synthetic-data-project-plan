@@ -35,6 +35,8 @@ Copy the Warehouse IoT CSV from Teams to `data/raw/warehouse_iot.csv`, or point 
 | `make e2e` | Thursday milestone on real data: prepare -> generate -> fidelity -> utility |
 | `make e2e-fixture` | the same on the fake fixture (outputs in `data/fixture/`, `results/fixture/`; CI runs this) |
 | `make all` | full pipeline incl. privacy, stats, report (stubs until Fri-Sat) |
+| `make site-fixture` then `make serve` | build the 8-step demo site on fake data and open http://127.0.0.1:8765 |
+| `make site` | demo site from real-data results (aggregates only; example rows always fake) |
 | `make docker-build` / `make docker-test` | reproducible runs in Docker |
 
 Ch 3 audit notebook: [`notebooks/01_dataset_audit.ipynb`](notebooks/01_dataset_audit.ipynb).
@@ -56,7 +58,7 @@ src/
   privacy.py         copies, DCR, Anonymeter                                    [Fri-Sat]
   stats.py           bootstrap CIs, Cliff's delta                               [Fri-Sat, Ali]
   report.py          decision rules done; results table, figures                [Sat, Gia]
-  site.py            8-step demo page -> site/index.html                        [Sat-Sun, Gia]
+  site.py            8-step demo page -> site/index.html (steps 1-6 + verdict)  [steps 7-8 Sat]
 tests/               pytest; fixtures/warehouse_fake.csv
 Dockerfile, .github/workflows/ci.yml, Makefile
 ```
@@ -76,7 +78,8 @@ Dockerfile, .github/workflows/ci.yml, Makefile
 - [ ] Thu 3 Dec am (meeting): confirm the design, close the 3 gaps, set `design_status = "frozen"`, tag `design-frozen`
 - [x] Thu 3 Dec pm: `prepare.py` + independent sampling + GaussianCopula end to end; dummy/TRTR (+ TSTR, small real); fidelity rules. `make e2e-fixture` green; real-data run pending the CSV
 - [ ] Fri 4 Dec: CTGAN + SMOTE; stats.py (bootstrap CIs); copies + DCR
-- [ ] Sat 5 Dec: Anonymeter; report table and figures; bootstrap + sensitivity; demo site steps 1-4
+- [x] Demo site started early (Thu): steps 1-6 and verdict panel live on fixture; CI uploads it as an artifact
+- [ ] Sat 5 Dec: Anonymeter; report table and figures; bootstrap + sensitivity; demo site step 7
 - [ ] Sun 6 Dec: Ch 4/5/8 text from `report.py`; demo site steps 5-8
 
 ## Open items to confirm

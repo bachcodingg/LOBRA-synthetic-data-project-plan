@@ -174,6 +174,11 @@ class Statistics(BaseModel):
     bootstrap_seed: int = 42
 
 
+class Site(BaseModel):
+    # Binned histograms of REAL columns appear on the demo page only once Hannu approves.
+    show_real_histograms: bool = False
+
+
 class Settings(BaseModel):
     # "proposed" until the Thu 3 Dec meeting confirms docs/research_design.md;
     # then set to "frozen" and tag the commit `design-frozen`.
@@ -186,6 +191,7 @@ class Settings(BaseModel):
     domain: Domain = Domain()
     privacy: Privacy = Privacy()
     statistics: Statistics = Statistics()
+    site: Site = Site()
 
 
 settings = Settings()
