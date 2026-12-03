@@ -23,7 +23,6 @@ def test_raw_table_has_18_unique_columns():
 def test_dropped_columns_never_reach_generation():
     assert not set(settings.columns.dropped) & set(settings.columns.generation_columns)
 
-"""test model feature """
 def test_model_features_exclude_target_and_derived_rule_feature():
     feats = settings.columns.model_features
     assert settings.columns.target not in feats
