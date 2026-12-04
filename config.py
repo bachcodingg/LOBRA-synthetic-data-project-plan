@@ -202,7 +202,7 @@ class Decision(BaseModel):
 class Settings(BaseModel):
     # "proposed" until the Thu 3 Dec meeting confirms docs/research_design.md;
     # then set to "frozen" and tag the commit `design-frozen`.
-    design_status: Literal["proposed", "frozen"] = "proposed"
+    design_status: Literal["proposed", "frozen"] = "frozen"
     paths: Paths = Paths()
     split: Split = Split()
     columns: Columns = Columns()

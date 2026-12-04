@@ -1,7 +1,8 @@
 # Research design (chapter 3 source)
 
-**Status: PROPOSED.** The Thu 3 Dec meeting confirms or changes this, then sets
-`design_status = "frozen"` in [`config.py`](../config.py) and tags the commit `design-frozen`.
+**Status: FROZEN (4 Dec 2026, before any generator ran on the real data).** Tag `design-frozen`;
+`design_status = "frozen"` in [`config.py`](../config.py). The three gap answers below are part of
+the frozen rules.
 After that, any change to a rule below needs a new commit that says why, so chapter 8 can show
 the rules were fixed before results existed.
 
