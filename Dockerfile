@@ -9,13 +9,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
-#run the update 
+
 RUN apt-get update \
  && apt-get install -y --no-install-recommends make git libgomp1 \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-#check requiremetns 
+
 COPY requirements*.txt ./
 RUN pip install -r requirements.txt \
  && if [ "$WITH_GEN" = "1" ]; then \
