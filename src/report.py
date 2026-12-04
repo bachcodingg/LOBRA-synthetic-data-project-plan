@@ -153,9 +153,14 @@ def evidence_from_results(
     fidelity: pd.DataFrame | None = None,
     utility: pd.DataFrame | None = None,
     lower_bound: str = "independent",
+    privacy: pd.DataFrame | None = None,
 ) -> Evidence:
-    """Aggregate the per-seed CSVs of one generator into Evidence. Privacy fields stay
-    None until privacy.py writes its results."""
+    """Aggregate the per-seed CSVs of one generator into Evidence. Fields whose CSV
+    (or column) does not exist yet stay None, so their rules show as pending.
+
+    Privacy: exact copies = the MOST found in any seed (one copied row in any seed
+    fails the rule); DCR 5th percentile = mean over seeds; attack risk = mean of the
+    upper CI bound over seeds, once Anonymeter columns exist."""
     from src.stats import mean_ci
 
     values: dict = {}
@@ -181,6 +186,17 @@ def evidence_from_results(
             "small_real": float(u.get("small_real", float("nan"))),
             "tstr": float(tstr["macro_f1"].mean()) if len(tstr) else None,
         }
+    if privacy is not None and generator in set(privacy["generator"]):
+        p = privacy[privacy["generator"] == generator]
+        values |= {
+            "exact_copies": int(p["exact_copies"].max()),
+            "dcr_p5_synthetic": float(p["dcr_p5_synthetic"].mean()),
+            "dcr_p5_holdout": float(p["dcr_p5_holdout"].iloc[0]),
+        }
+        risks = {a: float(p[f"{a}_risk_ci_high"].mean())
+                 for a in ATTACKS if f"{a}_risk_ci_high" in p.columns}
+        if risks:
+            values["attack_risk_ci_high"] = risks
     return Evidence(**values)
 
 

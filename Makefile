@@ -57,11 +57,12 @@ evaluate: fidelity utility privacy stats  ## all evaluation steps
 report:          ## results table, figures, chapter 8 verdict
 	$(PY) -m src.report
 
-e2e:             ## Thursday milestone: prepare -> generate -> fidelity -> utility
+e2e:             ## prepare -> generate -> fidelity -> utility -> privacy (copies, DCR)
 	$(MAKE) prepare
 	$(MAKE) generate
 	$(MAKE) fidelity
 	$(MAKE) utility
+	$(MAKE) privacy
 
 e2e-fixture:     ## the same on the fake fixture (what CI runs)
 	$(MAKE) e2e LOBRA_FIXTURE=1

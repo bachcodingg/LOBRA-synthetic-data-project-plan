@@ -209,13 +209,14 @@ def utility_view(utl: pd.DataFrame | None) -> dict | None:
     return {"bars": bars, "best": best, "ratio_pct": ratio}
 
 
-def verdict_view(fid: pd.DataFrame | None, utl: pd.DataFrame | None) -> list[dict]:
+def verdict_view(fid: pd.DataFrame | None, utl: pd.DataFrame | None,
+                 prv: pd.DataFrame | None = None) -> list[dict]:
     out = []
     present = set(fid["generator"]) if fid is not None else set()
     for key in CANDIDATES:
         if key not in present:
             continue
-        ev = evidence_from_results(key, fid, utl)
+        ev = evidence_from_results(key, fid, utl, privacy=prv)
         rules = evaluate_rules(ev)
         outcome, _ = verdict(ev)
         out.append({
@@ -232,7 +233,7 @@ def verdict_view(fid: pd.DataFrame | None, utl: pd.DataFrame | None) -> list[dic
 
 # --------------------------------------------------------------------------- build
 def build_context() -> dict:
-    fid, utl = _read_csv("fidelity.csv"), _read_csv("utility.csv")
+    fid, utl, prv = _read_csv("fidelity.csv"), _read_csv("utility.csv"), _read_csv("privacy.csv")
     fidelity = fidelity_view(fid)
     return {
         "fixture_mode": FIXTURE_MODE,
@@ -246,8 +247,11 @@ def build_context() -> dict:
         "histogram": histogram_view(fidelity["best"]["key"] if fidelity and fidelity["best"]
                                     else None),
         "utility": utility_view(utl),
-        "privacy": _read_csv("privacy.csv") is not None,
-        "verdicts": verdict_view(fid, utl),
+        # Step 7's chart needs the Anonymeter columns (Ali, A5); copies and DCR
+        # already feed the verdict in step 8.
+        "privacy": prv is not None and any(c.endswith("_risk_ci_high") for c in prv.columns),
+        "privacy_basic": prv is not None,
+        "verdicts": verdict_view(fid, utl, prv),
     }
 
 
