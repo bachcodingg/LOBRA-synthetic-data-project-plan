@@ -43,7 +43,7 @@ def make_fixture(n: int = N_ROWS, seed: int = SEED) -> pd.DataFrame:
             "RFID_Tag_ID": [f"RFID{x:06d}" for x in rng.choice(999_999, n, replace=False)],
             "Order_ID": [f"ORD{x:05d}" for x in rng.choice(99_999, n, replace=False)],
             "Agent_ID": [f"AG{x:03d}" for x in rng.integers(1, 100, n)],
-            "Route_ID": [f"R{x:02d}" for x in rng.integers(1, 50, n)],
+            "Picking_Route_ID": [f"R{x:02d}" for x in rng.integers(1, 50, n)],
             "Shelf_ID": [f"SH{x:02d}" for x in rng.integers(1, 31, n)],
             "Warehouse_ID": rng.choice(["W1", "W2", "W3"], n),
             "Section_ID": [f"S{x:02d}" for x in rng.integers(1, 21, n)],
