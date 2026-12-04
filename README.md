@@ -25,7 +25,7 @@ Anonymeter needs numpy < 1.27, which clashes with SDV on new Python versions, so
 has its own environment in `.venv-privacy/`. `make privacy` uses it automatically when it exists;
 without it, privacy runs copies + distance only and the three attack rules stay "pending".
 
-Copy the Warehouse IoT CSV from Teams to `data/raw/warehouse_iot.csv`, or point to it with
+Copy the Warehouse IoT CSV from Teams to `data/raw/warehouse_iot_dataset.csv`, or point to it with
 `LOBRA_RAW_DATA=/path/to/file.csv`.
 
 ## Common commands
@@ -111,8 +111,7 @@ Task list, recipes and dependencies: [`docs/work_assignment.md`](docs/work_assig
 * Anonymeter's random baseline for linkability is unseeded inside the library; the reported
   risks are seeded and reproducible.
 
-* Route and Shelf column names in `config.py` (`Route_ID`, `Shelf_ID`) are placeholders until
-  checked against the raw file header. `make audit` lists any mismatch under `unmapped_columns`.
+* Column names were checked against the real file on 4 Dec (`Picking_Route_ID`, `Shelf_ID`).
 * `design_status` is still "proposed": the team must confirm the three rule gaps in
   `docs/research_design.md`, set it to "frozen" and tag `design-frozen` before the real run.
 
@@ -123,7 +122,7 @@ messages belong to the team.
 
 1. Gia: confirm the design (three gaps), set `design_status = "frozen"` in `config.py`, tag
    `design-frozen`.
-2. Ali: copy the CSV to `data/raw/warehouse_iot.csv`, run `make audit` (check `unmapped_columns`),
+2. Ali: copy the CSV to `data/raw/warehouse_iot_dataset.csv`, run `make audit` (check `unmapped_columns`),
    then `make all`. CTGAN takes the longest; if seed 0 takes over 30 minutes, set
    `ctgan_epochs = 150` or 3 seeds in `config.py` and say so in Ch 4.
 3. Mahedi: `make prelim`, then send the output to Hanh, Anish and Sadaf (Sat 18:00); text in

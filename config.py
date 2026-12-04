@@ -39,7 +39,7 @@ class Paths(BaseModel):
     raw_data: Path = Field(
         default_factory=lambda: FIXTURE
         if FIXTURE_MODE
-        else _env_path("LOBRA_RAW_DATA", ROOT / "data" / "raw" / "warehouse_iot.csv")
+        else _env_path("LOBRA_RAW_DATA", ROOT / "data" / "raw" / "warehouse_iot_dataset.csv")
     )
     fixture: Path = FIXTURE
     processed_dir: Path = _DATA / "processed"
@@ -75,7 +75,7 @@ class Columns(BaseModel):
     # Dropped before generation
     identifiers: list[str] = ["RFID_Tag_ID", "Order_ID", "Timestamp"]
     personal: list[str] = ["Agent_ID"]  # GDPR-style quasi-identifier (Ch 6)
-    no_signal: list[str] = ["Route_ID", "Shelf_ID"]
+    no_signal: list[str] = ["Picking_Route_ID", "Shelf_ID"]
 
     # Kept for generation
     categorical: list[str] = ["Warehouse_ID", "Section_ID", "Product_ID"]
@@ -202,7 +202,7 @@ class Decision(BaseModel):
 class Settings(BaseModel):
     # "proposed" until the Thu 3 Dec meeting confirms docs/research_design.md;
     # then set to "frozen" and tag the commit `design-frozen`.
-    design_status: Literal["proposed", "frozen"] = "proposed"
+    design_status: Literal["proposed", "frozen"] = "frozen"
     paths: Paths = Paths()
     split: Split = Split()
     columns: Columns = Columns()
