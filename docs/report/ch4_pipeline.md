@@ -6,7 +6,8 @@ cuts to 3 seeds or 150 epochs, and this chapter must say so.*
 
 ## 4.1 Overview
 
-One command runs the whole experiment: `make all` = prepare → generate → evaluate → report.
+One command runs the whole experiment: `make all` = prepare → generate → evaluate → report →
+write-up → demo page.
 Each stage is one Python script that reads the previous stage's CSV files and writes its own, so
 any stage can be rerun alone and every number in the report can be traced to a file.
 
@@ -20,6 +21,7 @@ any stage can be rerun alone and every number in the report can be traced to a f
 | Statistics | `src/stats.py` | the three result CSVs | means, CIs, Cliff's delta |
 | Report | `src/report.py` | all of the above | results table, verdict, figures |
 | Demo page | `src/site.py` | result CSVs + the 50-row fake table | `site/index.html` |
+| Write-up | `src/writeup.py` | result CSVs, figures | Ch 5, Ch 8, Word file, slides |
 
 *[Pipeline diagram: the table above as boxes and arrows, for the slide and the report.]*
 

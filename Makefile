@@ -65,6 +65,9 @@ report:          ## results table, verdict per candidate, sensitivity rerun
 figures:         ## 3 fidelity figures for the report -> results/figures/ (needs fidelity)
 	$(PY) -m src.report --figures
 
+writeup:         ## Ch 5 + Ch 8 from the results, chapters as .docx, slides as .pptx -> results/report/
+	$(PY) -m src.writeup
+
 prelim:          ## preliminary numbers for the Ch 6/7 writers (Sat 18:00 hand-over)
 	$(PY) scripts/preliminary_numbers.py
 
@@ -94,6 +97,7 @@ all:             ## full pipeline: data -> results table, verdict, figures, demo
 	$(MAKE) evaluate
 	$(MAKE) report
 	$(MAKE) figures
+	$(MAKE) writeup
 	$(MAKE) site
 
 all-fixture:     ## the full pipeline on the fake fixture

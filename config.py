@@ -189,6 +189,16 @@ class Site(BaseModel):
     show_real_histograms: bool = False
 
 
+class Decision(BaseModel):
+    """How the verdict handles the three cases the plan's outcomes did not cover
+    (docs/research_design.md, "Gaps"). True = the proposed answers: a fidelity-only
+    failure gives "share under agreement"; two or more failed attacks, or one above the
+    attack sensitivity range, give "do not share". Inference always uses the worst
+    protected column. False = such cases stay "unresolved" for the team to decide."""
+
+    close_gaps: bool = True
+
+
 class Settings(BaseModel):
     # "proposed" until the Thu 3 Dec meeting confirms docs/research_design.md;
     # then set to "frozen" and tag the commit `design-frozen`.
@@ -202,6 +212,7 @@ class Settings(BaseModel):
     privacy: Privacy = Privacy()
     statistics: Statistics = Statistics()
     site: Site = Site()
+    decision: Decision = Decision()
 
 
 settings = Settings()

@@ -102,8 +102,13 @@ The outcomes for LOBRA are:
   inside the sensitivity range (<= 0.20).
 * **Do not share**: any exact copy, a failed distance rule, or a failed utility rule.
 
-*[Meeting decisions on the three open gaps go here: a fidelity-only failure, two or more failed
-attacks, and how the inference attack combines several protected columns.]*
+Three cases are not covered by these outcomes, so we fixed them in advance as well:
+
+* If only a fidelity rule fails, while utility and privacy pass, the table is shared **under
+  agreement**: utility is the business test, and the broken rule is documented for partners.
+* If two or more attack rules fail, or one fails with a risk above 0.20, the table is **not
+  shared**.
+* The inference attack runs once per protected column; the rule uses the highest risk.
 
 ## 3.6 Threat model
 

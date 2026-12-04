@@ -47,11 +47,23 @@ jobs:
       - name: Demo site on fake fixture
         run: make site LOBRA_FIXTURE=1
 
+      - name: Figures, chapters, Word file and slides on fake fixture
+        run: |
+          python -c "import kaleido; kaleido.get_chrome_sync()" || true
+          make figures writeup LOBRA_FIXTURE=1
+
       - name: Upload demo site
         uses: actions/upload-artifact@v4
         with:
           name: demo-site-fixture
           path: site/index.html
+          retention-days: 14
+
+      - name: Upload report pack (fake data, format only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-pack-fixture
+          path: results/fixture/report/
           retention-days: 14
 
   privacy:

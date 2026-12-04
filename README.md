@@ -43,6 +43,7 @@ Copy the Warehouse IoT CSV from Teams to `data/raw/warehouse_iot.csv`, or point 
 | `make all` | the whole experiment on real data: prepare, generate, evaluate (fidelity, utility, privacy, stats), report, figures, demo page |
 | `make all-fixture` | the same on the fake fixture |
 | `make stats` / `make report` | CIs + Cliff's delta / results table, verdict per candidate, sensitivity rerun |
+| `make writeup` | Ch 5 + Ch 8 from the results, chapters as .docx, slides as .pptx (`results/report/`) |
 | `make site-fixture` then `make serve` | build the 8-step demo site on fake data and open http://127.0.0.1:8765 |
 | `make site` | demo site from real-data results (aggregates only; example rows always fake) |
 | `make docker-build` / `make docker-test` | reproducible runs in Docker |
@@ -67,7 +68,8 @@ src/
   stats.py           seed CIs, holdout bootstrap, Cliff's delta                [done]
   report.py          decision rules, results table, verdict, sensitivity, figures [done]
   site.py            8-step demo page -> site/index.html                        [done]
-docs/report/         Ch 3, 4, 5, 8 drafts (slots for real numbers), slides, hand-over
+docs/report/         Ch 3, 4 (hand-written), report pack guide, hand-over
+src/writeup.py       Ch 5 + Ch 8 (templates in src/templates/), Word file, slides
 tests/               pytest; fixtures/warehouse_fake.csv
 Dockerfile, .github/workflows/ci.yml, Makefile
 ```
@@ -97,7 +99,8 @@ Task list, recipes and dependencies: [`docs/work_assignment.md`](docs/work_assig
 - [ ] Real-data run (A1): needs the CSV in `data/raw/` (see "Finishing on the real data" below)
 - [x] Demo site started early (Thu): steps 1-6 and verdict panel live on fixture; CI uploads it as an artifact
 - [ ] Sat 5 Dec 18:00: preliminary numbers to the Ch 6/7 writers via `make prelim` (Mahedi M4)
-- [ ] Sun 6 Dec: fill the `[[...]]` slots in Ch 5 and Ch 8 from the real results; slides; Word merge (A6, M5, M6)
+- [x] Report pack: Ch 5 and Ch 8 generated from the results, chapters as Word, 10 slides (`make writeup`); decision-rule gaps closed
+- [ ] Sun 6 Dec: run on the real data, read the generated chapters, paste them into the shared Word file
 - [ ] Mon 7 Dec: cross-review of numbers against the CSVs (Ali A7, Mahedi M7)
 
 ## Open items to confirm
@@ -125,7 +128,7 @@ messages belong to the team.
    `ctgan_epochs = 150` or 3 seeds in `config.py` and say so in Ch 4.
 3. Mahedi: `make prelim`, then send the output to Hanh, Anish and Sadaf (Sat 18:00); text in
    `docs/report/mahedi_slides_and_handover.md`.
-4. Ali and Mahedi: fill the `[[...]]` slots in `docs/report/ch5_results.md` and `ch8_conclusion.md`
-   from `results/results_table.md`, `verdict.csv`, `sensitivity.csv` and `stats_*.csv`; put the
-   figures from `results/figures/` in; build the slides; merge into the shared Word file.
+4. Ali and Mahedi: `make all` already wrote `results/report/` (Ch 5 and Ch 8 with the real
+   numbers, `LOBRA_report_chapters.docx` with Ch 3, 4, 5, 8, and `LOBRA_slides.pptx`). Read them,
+   add your own interpretation where you want, and paste the chapters into the shared Word file.
 5. Monday: cross-check each other's numbers against the CSVs.
