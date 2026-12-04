@@ -1,5 +1,9 @@
 # make all = prepare -> generate -> evaluate -> report   (Technical Plan v2)
 PY ?= python
+# The privacy step runs in its own environment (Anonymeter needs numpy<1.27). If
+# .venv-privacy exists it is used automatically; otherwise privacy runs without attacks.
+PRIVACY_BASE ?= python3.12
+PRIVACY_PY ?= $(firstword $(wildcard .venv-privacy/Scripts/python.exe .venv-privacy/bin/python) $(PY))
 
 .PHONY: help install install-gen hooks fixture audit audit-fixture test guard \
         prepare generate evaluate report site all docker-build docker-test clean
@@ -13,8 +17,9 @@ install:         ## core deps (audit, models, tests)
 install-gen:     ## + SDV, imbalanced-learn (generators)
 	$(PY) -m pip install -r requirements-gen.txt
 
-install-privacy: ## + Anonymeter (needs Python <= 3.12)
-	$(PY) -m pip install -r requirements-privacy.txt
+venv-privacy:    ## separate env for Anonymeter: make venv-privacy PRIVACY_BASE="py -3.11"
+	$(PRIVACY_BASE) -m venv .venv-privacy
+	P=.venv-privacy/bin/python; [ -x .venv-privacy/Scripts/python.exe ] && P=.venv-privacy/Scripts/python.exe; 	  $$P -m pip install -r requirements-privacy.txt
 
 hooks:           ## install the git pre-commit data guard
 	$(PY) scripts/install_hooks.py
@@ -46,8 +51,8 @@ fidelity:        ## SDMetrics + business rules (needs generate)
 utility:         ## dummy, TRTR, small-real, TSTR (needs generate)
 	$(PY) -m src.utility
 
-privacy:         ## copies, DCR, Anonymeter (needs generate)
-	$(PY) -m src.privacy
+privacy:         ## copies, DCR, Anonymeter (needs generate; attacks need venv-privacy)
+	$(PRIVACY_PY) -m src.privacy
 
 stats:           ## bootstrap CIs, Cliff's delta
 	$(PY) -m src.stats

@@ -1,4 +1,12 @@
-# Privacy attacks (Sat 5 Dec). Anonymeter pins numpy<1.27, which has no Python 3.13
-# wheels: run privacy.py in Docker or a Python 3.12 environment.
--r requirements-gen.txt
+# Privacy step only (src/privacy.py incl. Anonymeter), in its OWN environment.
+# Anonymeter pins numpy<1.27, which has no wheels for Python 3.13 and clashes with the
+# generator stack, so this file does not include requirements-gen.txt.
+#   make venv-privacy PRIVACY_BASE="py -3.11"   # Windows; or python3.12 on Linux/macOS
+#   make privacy                                # uses .venv-privacy automatically
+pandas>=1.5
+numpy>=1.22,<1.27
+scikit-learn>=1.2
+scipy>=1.10
+pydantic>=2.7
 anonymeter>=1.0
+pytest>=8.2

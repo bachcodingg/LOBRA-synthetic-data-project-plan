@@ -28,3 +28,6 @@ htmlcov/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Separate environment for the privacy step (Anonymeter needs numpy<1.27)
+.venv-privacy/
