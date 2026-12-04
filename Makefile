@@ -57,6 +57,9 @@ evaluate: fidelity utility privacy stats  ## all evaluation steps
 report:          ## results table, figures, chapter 8 verdict
 	$(PY) -m src.report
 
+figures:         ## 3 fidelity figures for the report -> results/figures/ (needs fidelity)
+	$(PY) -m src.report --figures
+
 e2e:             ## prepare -> generate -> fidelity -> utility -> privacy (copies, DCR)
 	$(MAKE) prepare
 	$(MAKE) generate

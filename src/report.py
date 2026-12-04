@@ -200,7 +200,132 @@ def evidence_from_results(
     return Evidence(**values)
 
 
+# --------------------------------------------------------------------------- figures (M3)
+# Report figures, real vs best candidate. Colours follow the demo site: real data is the
+# gray reference, each generator keeps its own colour whatever its rank.
+REAL_COLOR = "#8a8f98"
+GENERATOR_COLORS = {"gaussian_copula": "#257de0", "ctgan": "#f47230", "smote": "#00b894",
+                    "independent": "#f2a600"}
+GENERATOR_LABELS = {"gaussian_copula": "GaussianCopula", "ctgan": "CTGAN", "smote": "SMOTE",
+                    "independent": "Independent sampling"}
+CANDIDATES = ("gaussian_copula", "ctgan")
+# Diverging scale for correlations: two poles, neutral gray at r = 0.
+CORRELATION_SCALE = [[0.0, "#b2182b"], [0.5, "#ececec"], [1.0, "#2166ac"]]
+FIGURE_LAYOUT = dict(template="plotly_white", font=dict(family="Arial", size=13),
+                     margin=dict(l=70, r=30, t=70, b=60), bargap=0.25, bargroupgap=0.04,
+                     legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0))
+
+
+def best_candidate(fidelity: pd.DataFrame) -> str:
+    """The candidate generator with the highest mean quality score over seeds."""
+    means = fidelity[fidelity["generator"].isin(CANDIDATES)].groupby("generator")[
+        "quality_score"].mean()
+    if means.empty:
+        raise ValueError("fidelity.csv has no candidate generator rows")
+    return str(means.idxmax())
+
+
+def numeric_figure(real: pd.DataFrame, synth: pd.DataFrame, generator: str,
+                   column: str | None = None, bins: int = 12):
+    """Share of rows per bin of one numeric column, same bin edges for both tables."""
+    import numpy as np
+    import plotly.graph_objects as go
+
+    column = column or settings.columns.stock
+    edges = np.histogram_bin_edges(pd.concat([real[column], synth[column]]), bins=bins)
+    centers = ((edges[:-1] + edges[1:]) / 2).round(0)
+    fig = go.Figure()
+    for name, df, color in [("Real (train)", real, REAL_COLOR),
+                            (GENERATOR_LABELS[generator], synth, GENERATOR_COLORS[generator])]:
+        share = 100 * np.histogram(df[column], edges)[0] / len(df)
+        fig.add_bar(x=centers, y=share, name=name, marker_color=color,
+                    hovertemplate="%{x:.0f}: %{y:.1f}% of rows<extra>" + name + "</extra>")
+    fig.update_layout(title=f"{column}: real vs {GENERATOR_LABELS[generator]}",
+                      xaxis_title=column, yaxis_title="Share of rows (%)", **FIGURE_LAYOUT)
+    return fig
+
+
+def categorical_figure(real: pd.DataFrame, synth: pd.DataFrame, generator: str,
+                       column: str = "Warehouse_ID"):
+    """Share of rows per category of one categorical column."""
+    import plotly.graph_objects as go
+
+    categories = sorted(set(real[column].astype(str)) | set(synth[column].astype(str)))
+    fig = go.Figure()
+    for name, df, color in [("Real (train)", real, REAL_COLOR),
+                            (GENERATOR_LABELS[generator], synth, GENERATOR_COLORS[generator])]:
+        share = 100 * df[column].astype(str).value_counts(normalize=True)
+        fig.add_bar(x=categories, y=[share.get(c, 0.0) for c in categories], name=name,
+                    marker_color=color,
+                    hovertemplate="%{x}: %{y:.1f}% of rows<extra>" + name + "</extra>")
+    fig.update_layout(title=f"{column}: real vs {GENERATOR_LABELS[generator]}",
+                      xaxis_title=column, yaxis_title="Share of rows (%)", **FIGURE_LAYOUT)
+    return fig
+
+
+def correlation_figure(real: pd.DataFrame, synth: pd.DataFrame, generator: str):
+    """Pearson correlations of the numeric columns and Target, real next to synthetic,
+    on one shared scale from -1 to 1."""
+    from plotly.subplots import make_subplots
+    import plotly.graph_objects as go
+
+    cols = settings.columns.derived + settings.columns.numeric + [settings.columns.target]
+    short = [c.replace("_sec", "").replace("Order_", "").replace("Current_", "")
+             .replace("_Level", "").replace("Actual_", "") for c in cols]
+    label = GENERATOR_LABELS[generator]
+    fig = make_subplots(rows=1, cols=2, subplot_titles=("Real (train)", label),
+                        horizontal_spacing=0.12)
+    for i, df in enumerate([real, synth], start=1):
+        corr = df[cols].corr().round(2)
+        fig.add_trace(go.Heatmap(z=corr.values, x=short, y=short, zmin=-1, zmax=1, zmid=0,
+                                 colorscale=CORRELATION_SCALE, showscale=i == 2,
+                                 colorbar=dict(title="r"),
+                                 hovertemplate="%{y} vs %{x}: r = %{z}<extra></extra>"),
+                      row=1, col=i)
+    fig.update_yaxes(autorange="reversed")
+    fig.update_layout(title=f"Correlations: real vs {label}", template="plotly_white",
+                      font=dict(family="Arial", size=12), margin=dict(l=110, r=30, t=90, b=110))
+    return fig
+
+
+def build_figures(real: pd.DataFrame, synth: pd.DataFrame, generator: str) -> dict:
+    return {
+        "fidelity_numeric_stock": numeric_figure(real, synth, generator),
+        "fidelity_categorical_warehouse": categorical_figure(real, synth, generator),
+        "fidelity_correlations": correlation_figure(real, synth, generator),
+    }
+
+
+def figures(out_dir=None, seed: int = 0) -> list:
+    """Write the 3 report figures (PNG) for the best candidate's seed-k table."""
+    from src.fidelity import read_synthetic
+    from src.generate import table_path
+    from src.prepare import load_split
+
+    fidelity = pd.read_csv(settings.paths.results_dir / "fidelity.csv")
+    generator = best_candidate(fidelity)
+    real = load_split("real_train")
+    synth = read_synthetic(table_path(generator, seed))
+    out_dir = out_dir or settings.paths.results_dir / "figures"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for name, fig in build_figures(real, synth, generator).items():
+        path = out_dir / f"{name}.png"
+        size = dict(width=1100, height=520) if name == "fidelity_correlations" else {}
+        fig.write_image(path, scale=2, **({"width": 900, "height": 480} | size))
+        written.append(path)
+        print(f"wrote {path}")
+    print(f"best candidate: {GENERATOR_LABELS[generator]} (highest mean quality score), "
+          f"seed {seed}")
+    return written
+
+
 def main() -> None:
+    import sys
+
+    if "--figures" in sys.argv:
+        figures()
+        return
     if settings.design_status != "frozen":
         print("WARNING: decision rules are still 'proposed' (config.design_status).")
     raise NotImplementedError(
