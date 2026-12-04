@@ -253,7 +253,35 @@ def privacy_view(prv: pd.DataFrame | None) -> dict | None:
                       "copies_ok": copies <= settings.thresholds.max_exact_copies,
                       "dcr_ok": dcr >= holdout_p5})
     return {"attacks": attacks, "threshold": th, "basic": basic,
-            "holdout_dcr": round(holdout_p5, 2)}
+            "holdout_dcr": round(holdout_p5, 2), "headline": privacy_headline(attacks, th)}
+
+
+ATTACK_PLAIN = {"singling_out": "single out a real record",
+                "linkability": "link a known order to its record",
+                "inference": "guess a hidden value"}
+
+
+def privacy_headline(attacks: list[dict], threshold: float) -> str | None:
+    """One plain sentence on the candidates' attack results (aggregates only)."""
+    parts, above = [], []
+    for a in attacks:
+        cands = [b for b in a["bars"] if b["key"] in CANDIDATES]
+        if not cands:
+            continue
+        worst = max(cands, key=lambda b: b["high"])
+        parts.append((a["key"], worst))
+        if worst["high"] > threshold:
+            above.append(ATTACK_PLAIN[a["key"]])
+    if not parts:
+        return None
+    if not above:
+        return (f"Both candidates keep every attack below the {threshold} pass mark: an attacker "
+                f"cannot reliably single out, link or guess real records.")
+    worst_key, worst = max(parts, key=lambda kv: kv[1]["high"])
+    count = {1: "One attack goes", 2: "Two attacks go", 3: "All three attacks go"}[len(above)]
+    return (f"{count} above the {threshold} risk pass mark: an attacker could "
+            f"{' or '.join(above)}. The highest is {worst['label']}'s "
+            f"{worst_key.replace('_', '-')} risk, up to {worst['high']:.2f}.")
 
 
 def verdict_view(fid: pd.DataFrame | None, utl: pd.DataFrame | None,
@@ -265,8 +293,12 @@ def verdict_view(fid: pd.DataFrame | None, utl: pd.DataFrame | None,
             continue
         ev = evidence_from_results(key, fid, utl, privacy=prv)
         rules = evaluate_rules(ev)
-        outcome, _ = verdict(ev)
+        outcome, failed = verdict(ev)
         out.append({
+            "summary": (f"Passes all {len(rules)} rules." if not failed else
+                        f"Passes {len(rules) - len(failed)} of {len(rules)} rules. "
+                        f"{'The rule not met' if len(failed) == 1 else 'Rules not met'}: "
+                        + "; ".join(RULE_LABELS[k].lower() for k in failed) + "."),
             "label": GENERATOR_INFO[key]["label"],
             "outcome": outcome.value,
             "outcome_kind": {"Share openly": "good", "Share under agreement": "warning",

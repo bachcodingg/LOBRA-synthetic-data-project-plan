@@ -351,6 +351,9 @@ footer code { font-size: 12px; }
   <div class="step-head"><span class="step-num">7</span><h2>Privacy: can anyone be found?</h2></div>
   <p class="say">We play the attacker: a LOBRA partner tries to single out, link or guess real records from the synthetic table.</p>
   <div class="card"><p class="quote">“Only one record in W3 has stock 5 and demand 119 at 03:00. If that row survives in the synthetic data, an attacker can single it out.”</p></div>
+  {% if privacy_view and privacy_view.headline %}
+  <div class="card" style="margin-top: 12px"><p class="quote">{{ privacy_view.headline }}</p></div>
+  {% endif %}
   {% if privacy_view and privacy_view.attacks %}
   <div class="grid3" style="margin-top: 12px">
     {% for a in privacy_view.attacks %}
@@ -388,6 +391,7 @@ footer code { font-size: 12px; }
   {% for v in verdicts %}
   <div class="card"{% if not loop.first %} style="margin-top: 12px"{% endif %}>
     <div class="outcome"><h3>{{ v.label }}</h3><span class="badge is-{{ v.outcome_kind }}">{{ v.outcome }}</span></div>
+    {% if v.summary %}<p class="chart-sub" style="margin: 4px 0 8px">{{ v.summary }}</p>{% endif %}
     <ul class="rules">
       {% for r in v.rules %}
       <li><span class="pill is-{{ r.state }}">{% if r.state == "pass" %}✓ pass{% elif r.state == "fail" %}✕ fail{% else %}… pending{% endif %}</span>{{ r.text }}</li>

@@ -91,12 +91,13 @@ Task list, recipes and dependencies: [`docs/work_assignment.md`](docs/work_assig
 
 - [x] **Wed 2 Dec**: audit as code + notebook, private repo, Docker, CI skeleton, data guard
 - [x] Thu 3 Dec am (prep): research design written up in [`docs/research_design.md`](docs/research_design.md); decision rules coded in `src/report.py`
-- [ ] Thu 3 Dec am (meeting): confirm the design, close the 3 gaps, set `design_status = "frozen"`, tag `design-frozen`
+- [x] Design frozen (4 Dec, tag `design-frozen`) before any generator ran on the real data
 - [x] Thu 3 Dec pm: `prepare.py` + independent sampling + GaussianCopula end to end; dummy/TRTR (+ TSTR, small real); fidelity rules. `make e2e-fixture` green; real-data run pending the CSV
 - [x] Fri 4 Dec (pipeline): CTGAN + SMOTE, all four generators x 5 seeds (step 5, done Thu)
 - [x] Fri 4 Dec (Mahedi): copies + DCR (M1); Ch 3/4 drafts (M2); also figures (M3), `make prelim` and the Ch 8 draft ahead of schedule
 - [x] Fri 4 Dec (code): stats.py (A2), Anonymeter (A3), results table + sensitivity (A4), demo step 7 (A5), Ch 5 draft (A6); `make all-fixture` green
-- [ ] Real-data run (A1): needs the CSV in `data/raw/` (see "Finishing on the real data" below)
+- [x] Real-data run (4 Dec): `make all` on `data/raw/warehouse_iot_dataset.csv`; CTGAN 45-140 s per seed, so all 5 seeds at 300 epochs
+- [x] Demo page finished on the real results: steps 5-8 filled, plain-language privacy and verdict sentences
 - [x] Demo site started early (Thu): steps 1-6 and verdict panel live on fixture; CI uploads it as an artifact
 - [ ] Sat 5 Dec 18:00: preliminary numbers to the Ch 6/7 writers via `make prelim` (Mahedi M4)
 - [x] Report pack: Ch 5 and Ch 8 generated from the results, chapters as Word, 10 slides (`make writeup`); decision-rule gaps closed
