@@ -38,6 +38,13 @@ Try it on fake data first: `make install-gen && make e2e-fixture && make site-fi
 
 ## Mahedi: copies and DCR, figures, writing, hand-over
 
+**Status (Fri 4 Dec):** M1 and M3 done (code + tests, `make privacy`, `make figures`). M2 drafted:
+`docs/report/ch3_data_and_design.md`, `docs/report/ch4_pipeline.md`. M4 and M5 prepared:
+`make prelim` prints the hand-over summary; `docs/report/ch8_conclusion.md` and
+`docs/report/mahedi_slides_and_handover.md` hold the Ch 8 draft (slots for Sunday's numbers), the
+slides outline and the message. Still open: sending M4 on Sat 18:00, filling M5 from `make report`,
+M6 and M7.
+
 | # | Day | Task | Files | Done when |
 |---|---|---|---|---|
 | M1 | Fri | `privacy.py` exact copies + DCR (recipe below). Writes `results/privacy.csv` with one row per generator x seed, plus `real_holdout` as the reference row (seed -1), the same layout as `fidelity.csv` | `src/privacy.py`, `tests/test_privacy.py` | `make privacy` works on the fixture; tests below pass |

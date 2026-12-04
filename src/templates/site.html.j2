@@ -346,7 +346,7 @@ footer code { font-size: 12px; }
   <p class="say">We play the attacker: a LOBRA partner tries to single out, link or guess real records from the synthetic table.</p>
   <div class="card"><p class="quote">“Only one record in W3 has stock 5 and demand 119 at 03:00. If that row survives in the synthetic data, an attacker can single it out.”</p></div>
   {% if not privacy %}
-  <div class="pending" style="margin-top: 12px"><span class="clock" aria-hidden="true"></span><span>Attack results (exact copies, distance to real rows, Anonymeter's three attacks) arrive on <b>Sat 5 Dec</b>.</span></div>
+  <div class="pending" style="margin-top: 12px"><span class="clock" aria-hidden="true"></span><span>{% if privacy_basic %}Exact copies and distance to real rows are checked (see the verdict below). Anonymeter's three attacks arrive on <b>Sat 5 Dec</b>.{% else %}Attack results (exact copies, distance to real rows, Anonymeter's three attacks) arrive on <b>Sat 5 Dec</b>.{% endif %}</span></div>
   {% endif %}
 </section>
 

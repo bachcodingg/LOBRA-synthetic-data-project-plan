@@ -35,6 +35,7 @@ Copy the Warehouse IoT CSV from Teams to `data/raw/warehouse_iot.csv`, or point 
 | `make e2e` | Thursday milestone on real data: prepare -> generate -> fidelity -> utility |
 | `make e2e-fixture` | the same on the fake fixture (outputs in `data/fixture/`, `results/fixture/`; CI runs this) |
 | `make all` | full pipeline incl. privacy, stats, report (privacy, stats, report are stubs until Fri-Sat) |
+| `make figures` / `make prelim` | 3 report figures; preliminary numbers for the Sat 18:00 hand-over |
 | `make site-fixture` then `make serve` | build the 8-step demo site on fake data and open http://127.0.0.1:8765 |
 | `make site` | demo site from real-data results (aggregates only; example rows always fake) |
 | `make docker-build` / `make docker-test` | reproducible runs in Docker |
@@ -55,9 +56,9 @@ src/
   generate.py        independent, GaussianCopula, CTGAN, SMOTE x 5 seeds       [done]
   fidelity.py        SDMetrics + business rules                                [done, Mahedi reviews]
   utility.py         dummy, TRTR, small-real, TSTR (XGBoost)                    [done, Ali reviews]
-  privacy.py         copies + DCR [Fri, Mahedi M1]; Anonymeter [Sat, Ali A3]
+  privacy.py         copies + DCR [done, M1]; Anonymeter [Sat, Ali A3]
   stats.py           bootstrap CIs, Cliff's delta                               [Fri, Ali A2]
-  report.py          rules done; table + sensitivity [Ali A4]; figures [Mahedi M3]
+  report.py          rules + figures done (M3); table + sensitivity [Ali A4]
   site.py            8-step demo page -> site/index.html (steps 1-6 + verdict)  [step 7: Ali A5]
 tests/               pytest; fixtures/warehouse_fake.csv
 Dockerfile, .github/workflows/ci.yml, Makefile
@@ -83,9 +84,10 @@ Task list, recipes and dependencies: [`docs/work_assignment.md`](docs/work_assig
 - [ ] Thu 3 Dec am (meeting): confirm the design, close the 3 gaps, set `design_status = "frozen"`, tag `design-frozen`
 - [x] Thu 3 Dec pm: `prepare.py` + independent sampling + GaussianCopula end to end; dummy/TRTR (+ TSTR, small real); fidelity rules. `make e2e-fixture` green; real-data run pending the CSV
 - [x] Fri 4 Dec (pipeline): CTGAN + SMOTE, all four generators x 5 seeds (step 5, done Thu)
-- [ ] Fri 4 Dec: real-data run (Ali A1); stats.py (Ali A2); copies + DCR (Mahedi M1); Ch 3/4 drafts (Mahedi M2)
+- [x] Fri 4 Dec (Mahedi): copies + DCR (M1); Ch 3/4 drafts (M2); also figures (M3), `make prelim` and the Ch 8 draft ahead of schedule
+- [ ] Fri 4 Dec (Ali): real-data run (A1); stats.py (A2)
 - [x] Demo site started early (Thu): steps 1-6 and verdict panel live on fixture; CI uploads it as an artifact
-- [ ] Sat 5 Dec: Anonymeter (Ali A3); results table + sensitivity (Ali A4); figures (Mahedi M3); site step 7 (Ali A5); 18:00 numbers to Ch 6/7 writers (Mahedi M4)
+- [ ] Sat 5 Dec: Anonymeter (Ali A3); results table + sensitivity (Ali A4); site step 7 (Ali A5); 18:00 numbers to Ch 6/7 writers via `make prelim` (Mahedi M4)
 - [ ] Sun 6 Dec: Ch 5 + utility slides (Ali A6); Ch 4/8 + privacy/verdict slides + Word merge (Mahedi M5, M6)
 - [ ] Mon 7 Dec: cross-review of numbers against the CSVs (Ali A7, Mahedi M7)
 
