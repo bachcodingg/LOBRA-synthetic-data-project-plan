@@ -82,3 +82,19 @@ def test_smote_examples_are_flagged_as_near_copies():
     tables = {t["key"]: t for t in fixture_examples()["tables"]}
     assert tables["smote"]["near_count"] >= tables["independent"]["near_count"]
     assert tables["smote"]["near_count"] > 0
+
+
+def test_privacy_headline_names_attacks_above_the_pass_mark():
+    from src.site import privacy_headline
+
+    bars = lambda high: [{"key": "gaussian_copula", "label": "GaussianCopula", "high": high},
+                         {"key": "smote", "label": "SMOTE", "high": 0.9}]
+    attacks = [{"key": "singling_out", "bars": bars(0.21)},
+               {"key": "linkability", "bars": bars(0.01)},
+               {"key": "inference", "bars": bars(0.14)}]
+    text = privacy_headline(attacks, 0.1)
+    assert text.startswith("Two attacks go above the 0.1")
+    assert "single out a real record or guess a hidden value" in text
+    assert "up to 0.21" in text  # SMOTE is not a candidate, so its 0.9 is ignored
+    safe = [{"key": a["key"], "bars": bars(0.05)} for a in attacks]
+    assert privacy_headline(safe, 0.1).startswith("Both candidates keep every attack below")
