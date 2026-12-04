@@ -68,14 +68,16 @@ def _read_csv(name: str) -> pd.DataFrame | None:
     return pd.read_csv(path) if path.exists() else None
 
 
-def _rows(df: pd.DataFrame, n: int) -> list[dict]:
-    """Example rows for a table, flagging cells that break the stockout rule."""
+def _rows(df: pd.DataFrame, n: int, near: np.ndarray | None = None) -> list[dict]:
+    """Example rows for a table, flagging cells that break the stockout rule and rows
+    that sit almost on top of a real training row (`near`, one flag per row)."""
     out = []
-    for _, r in df.head(n).iterrows():
+    for i, (_, r) in enumerate(df.head(n).iterrows()):
         broken = int(r[C.target]) != int(r[C.demand] > r[C.stock])
         out.append({
             "cells": [{"value": r[c], "broken": broken and c == C.target} for c in EXAMPLE_COLUMNS],
             "broken": broken,
+            "near": bool(near[i]) if near is not None else False,
         })
     return out
 
@@ -95,7 +97,13 @@ def fixture_examples() -> dict:
              for col in ["Timestamp", "Warehouse_ID", "Agent_ID", "Product_ID", C.stock,
                          C.demand, C.target]]
 
-    train = split(clean(raw)).real_train
+    parts = split(clean(raw))
+    train = parts.real_train
+    # "Almost a copy": closer to a real training row than 95% of unseen real rows are.
+    from src.privacy import DistanceToTrain
+
+    distance = DistanceToTrain(train)
+    near_cut = float(np.percentile(distance(parts.real_holdout), 5))
     tables = [{"key": "real", "label": "Real (training rows)", "slot": 0, "available": True,
                "rows": _rows(train, 6), "rule_rate": _rule_rate(train), "n": len(train)}]
     for key, info in GENERATOR_INFO.items():
@@ -107,7 +115,9 @@ def fixture_examples() -> dict:
             # Examples are from the 50-row fixture, so CTGAN always uses the short run.
             extra = {"epochs": settings.generation.ctgan_epochs_fixture} if key == "ctgan" else {}
             synth = GENERATORS[key](train, 0, **extra)
-            entry |= {"rows": _rows(synth, 6), "rule_rate": _rule_rate(synth), "n": len(synth)}
+            near = distance(synth.head(6)) < near_cut
+            entry |= {"rows": _rows(synth, 6, near), "rule_rate": _rule_rate(synth),
+                      "n": len(synth), "near_count": int(near.sum())}
         tables.append(entry)
 
     return {
@@ -209,6 +219,43 @@ def utility_view(utl: pd.DataFrame | None) -> dict | None:
     return {"bars": bars, "best": best, "ratio_pct": ratio}
 
 
+def privacy_view(prv: pd.DataFrame | None) -> dict | None:
+    """Step 7: Anonymeter risk per generator and attack (mean over seeds of the risk and
+    its CI), plus exact copies and the distance check. Aggregates only."""
+    if prv is None:
+        return None
+    th = settings.thresholds.anonymeter_max_risk.value
+    attacks = []
+    for attack, label in [("singling_out", "Singling out"), ("linkability", "Linkability"),
+                          ("inference", "Inference")]:
+        if f"{attack}_risk_ci_high" not in prv.columns:
+            continue
+        bars = []
+        for key, info in GENERATOR_INFO.items():
+            rows = prv[(prv["generator"] == key) & (prv["seed"] >= 0)]
+            if rows.empty:
+                continue
+            risk = float(rows[f"{attack}_risk"].mean())
+            bars.append({"key": key, "label": info["label"], "slot": info["slot"],
+                         "risk": round(risk, 3),
+                         "low": round(float(rows[f"{attack}_risk_ci_low"].mean()), 3),
+                         "high": round(float(rows[f"{attack}_risk_ci_high"].mean()), 3)})
+        attacks.append({"key": attack, "label": label, "bars": bars})
+    basic = []
+    holdout_p5 = float(prv["dcr_p5_holdout"].iloc[0])
+    for key, info in GENERATOR_INFO.items():
+        rows = prv[(prv["generator"] == key) & (prv["seed"] >= 0)]
+        if rows.empty:
+            continue
+        dcr = float(rows["dcr_p5_synthetic"].mean())
+        copies = int(rows["exact_copies"].max())
+        basic.append({"label": info["label"], "copies": copies, "dcr": round(dcr, 2),
+                      "copies_ok": copies <= settings.thresholds.max_exact_copies,
+                      "dcr_ok": dcr >= holdout_p5})
+    return {"attacks": attacks, "threshold": th, "basic": basic,
+            "holdout_dcr": round(holdout_p5, 2)}
+
+
 def verdict_view(fid: pd.DataFrame | None, utl: pd.DataFrame | None,
                  prv: pd.DataFrame | None = None) -> list[dict]:
     out = []
@@ -251,6 +298,7 @@ def build_context() -> dict:
         # already feed the verdict in step 8.
         "privacy": prv is not None and any(c.endswith("_risk_ci_high") for c in prv.columns),
         "privacy_basic": prv is not None,
+        "privacy_view": privacy_view(prv),
         "verdicts": verdict_view(fid, utl, prv),
     }
 
@@ -260,6 +308,7 @@ def render(context: dict) -> str:
 
     env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape())
     charts = {k: context[k] for k in ("fidelity", "histogram", "utility")}
+    charts["privacy"] = context["privacy_view"]
     return env.get_template("site.html.j2").render(
         **context,
         charts_json=json.dumps(charts),

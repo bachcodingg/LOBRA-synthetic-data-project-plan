@@ -20,7 +20,7 @@
   --ref: #9a9a9a;
   --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
   --good: #0aac23; --good-text: #006c10; --warning: #fbb315; --critical: #dc3c3d;
-  --broken-bg: #fde8e8; --broken-text: #a61b1c;
+  --broken-bg: #fde8e8; --broken-text: #a61b1c; --near-bg: #fff0dd; --near-text: #9a4600;
   --secret-bg: #fff3d6; --secret-text: #7a5200;
   --banner-bg: #fff3d6; --banner-text: #5c3d00;
   --radius: 10px;
@@ -33,7 +33,7 @@
     --accent: #519ced; --accent-soft: #15263b; --ref: #6c6c6c;
     --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
     --good-text: #3fcf55;
-    --broken-bg: #3a1617; --broken-text: #ff9a9a;
+    --broken-bg: #3a1617; --broken-text: #ff9a9a; --near-bg: #3b2610; --near-text: #ffb877;
     --secret-bg: #3a2c0c; --secret-text: #f5c96a;
     --banner-bg: #33270a; --banner-text: #f5d58a;
   }
@@ -45,7 +45,7 @@
   --accent: #519ced; --accent-soft: #15263b; --ref: #6c6c6c;
   --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
   --good-text: #3fcf55;
-  --broken-bg: #3a1617; --broken-text: #ff9a9a;
+  --broken-bg: #3a1617; --broken-text: #ff9a9a; --near-bg: #3b2610; --near-text: #ffb877;
   --secret-bg: #3a2c0c; --secret-text: #f5c96a;
   --banner-bg: #33270a; --banner-text: #f5d58a;
 }
@@ -104,6 +104,10 @@ td { padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: now
 tr:last-child td { border-bottom: 0; }
 td.num, th.num { text-align: right; }
 td.broken { background: var(--broken-bg); color: var(--broken-text); font-weight: 600; border-radius: 4px; }
+tr.near td { background: var(--near-bg); color: var(--near-text); }
+tr.near td:first-child { border-radius: 4px 0 0 4px; } tr.near td:last-child { border-radius: 0 4px 4px 0; }
+.grid3 { display: grid; grid-template-columns: 1fr; gap: 12px; margin-left: 46px; }
+.grid3 .card { margin-left: 0; } .grid3 .card + .card { margin-top: 0; }
 .splitbar { display: flex; height: 44px; border-radius: 8px; overflow: hidden; gap: 2px; font-size: 14px; font-weight: 600; }
 .splitbar div { display: flex; align-items: center; padding: 0 12px; color: #fff; }
 .splitbar .tr { background: var(--s1); }
@@ -158,7 +162,8 @@ footer code { font-size: 12px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 640px) {
   .say, .card, .pending, .grid2, .outcomes-key { margin-left: 0; }
-  .grid2 { grid-template-columns: 1fr; }
+  .grid2, .grid3 { grid-template-columns: 1fr; }
+  .grid3 { margin-left: 0; }
   .step-head { gap: 10px; }
   header.hero { padding-top: 32px; }
 }
@@ -263,7 +268,7 @@ footer code { font-size: 12px; }
           <thead><tr>{% for c in column_labels %}<th{% if loop.index > 3 %} class="num"{% endif %}>{{ c }}</th>{% endfor %}</tr></thead>
           <tbody>
           {% for r in t.rows %}
-            <tr>{% for cell in r.cells %}<td class="{% if loop.index > 3 %}num{% endif %}{% if cell.broken %} broken{% endif %}"{% if cell.broken %} title="Stockout flag contradicts stock and demand"{% endif %}>{% if loop.last %}{{ "yes" if cell.value == 1 else "no" }}{% else %}{{ cell.value }}{% endif %}</td>{% endfor %}</tr>
+            <tr{% if r.near %} class="near" title="Almost identical to a real training row"{% endif %}>{% for cell in r.cells %}<td class="{% if loop.index > 3 %}num{% endif %}{% if cell.broken %} broken{% endif %}"{% if cell.broken %} title="Stockout flag contradicts stock and demand"{% endif %}>{% if loop.last %}{{ "yes" if cell.value == 1 else "no" }}{% else %}{{ cell.value }}{% endif %}</td>{% endfor %}</tr>
           {% endfor %}
           </tbody>
         </table>
@@ -274,7 +279,8 @@ footer code { font-size: 12px; }
       </div>
     </div>
     {% endfor %}
-    <p class="note"><span class="sw" style="background: var(--broken-bg); outline: 1px solid var(--broken-text)"></span>Red cell: the stockout flag says “yes” while stock covers demand, or the reverse. Generated from the made-up table with seed 0.</p>
+    <p class="note"><span class="sw" style="background: var(--broken-bg); outline: 1px solid var(--broken-text)"></span>Red cell: the stockout flag says “yes” while stock covers demand, or the reverse.
+      <span class="sw" style="background: var(--near-bg); outline: 1px solid var(--near-text); margin-left: 10px"></span>Orange row: almost a copy of a real training row (closer than 95% of unseen real rows are). Generated from the made-up table with seed 0.</p>
   </div>
 </section>
 
@@ -345,8 +351,34 @@ footer code { font-size: 12px; }
   <div class="step-head"><span class="step-num">7</span><h2>Privacy: can anyone be found?</h2></div>
   <p class="say">We play the attacker: a LOBRA partner tries to single out, link or guess real records from the synthetic table.</p>
   <div class="card"><p class="quote">“Only one record in W3 has stock 5 and demand 119 at 03:00. If that row survives in the synthetic data, an attacker can single it out.”</p></div>
+  {% if privacy_view and privacy_view.attacks %}
+  <div class="grid3" style="margin-top: 12px">
+    {% for a in privacy_view.attacks %}
+    <div class="card">
+      <p class="chart-title">{{ a.label }}</p>
+      <p class="chart-sub">Attack risk, 95% CI · line = pass mark {{ privacy_view.threshold }}</p>
+      <div class="chart short" id="chart-attack-{{ a.key }}" role="img" aria-label="{{ a.label }} risk per generator"></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if privacy_view and privacy_view.basic %}
+  <div class="card" style="margin-top: 12px">
+    <p class="chart-title">Copies and closeness</p>
+    <p class="chart-sub">Distance = 5th percentile distance to the closest real training row; unseen real rows score {{ privacy_view.holdout_dcr }}</p>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Generator</th><th class="num">Exact copies</th><th class="num">Distance</th><th>Check</th></tr></thead>
+      <tbody>
+      {% for b in privacy_view.basic %}
+        <tr><td>{{ b.label }}</td><td class="num">{{ b.copies }}</td><td class="num">{{ "%.2f"|format(b.dcr) }}</td>
+          <td>{% if b.copies_ok and b.dcr_ok %}<span class="pill is-pass">✓ pass</span>{% else %}<span class="pill is-fail">✕ {% if not b.copies_ok %}copies{% else %}too close{% endif %}</span>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  {% endif %}
   {% if not privacy %}
-  <div class="pending" style="margin-top: 12px"><span class="clock" aria-hidden="true"></span><span>{% if privacy_basic %}Exact copies and distance to real rows are checked (see the verdict below). Anonymeter's three attacks arrive on <b>Sat 5 Dec</b>.{% else %}Attack results (exact copies, distance to real rows, Anonymeter's three attacks) arrive on <b>Sat 5 Dec</b>.{% endif %}</span></div>
+  <div class="pending" style="margin-top: 12px"><span class="clock" aria-hidden="true"></span><span>{% if privacy_basic %}Copies and closeness are checked above. Anonymeter's three attacks appear here once <code>make privacy</code> runs in the privacy environment (<code>make venv-privacy</code>).{% else %}Attack results (exact copies, closeness to real rows, Anonymeter's three attacks) appear here after <code>make privacy</code>.{% endif %}</span></div>
   {% endif %}
 </section>
 
@@ -468,6 +500,29 @@ footer code { font-size: 12px; }
       ], layout({ barmode: 'group', bargap: 0.2, bargroupgap: 0.08, showlegend: true,
                   legend: { orientation: 'h', y: 1.12, x: 0, font: { color: css('--text-2') } },
                   margin: { l: 44, r: 12, t: 28, b: 40 } }), cfg);
+    }
+    const p = data.privacy;
+    if (p && p.attacks) {
+      p.attacks.forEach(a => {
+        const el = document.getElementById('chart-attack-' + a.key);
+        if (!el) return;
+        const order = a.bars.map(b => b.label).reverse();
+        Plotly.react(el, [{
+          type: 'bar', orientation: 'h', y: a.bars.map(b => b.label), x: a.bars.map(b => b.risk),
+          marker: { color: a.bars.map(b => slot(b.slot)), line: { color: css('--surface'), width: 2 } },
+          error_x: { type: 'data', symmetric: false, array: a.bars.map(b => b.high - b.risk),
+                     arrayminus: a.bars.map(b => b.risk - b.low), color: css('--text-3'), thickness: 1.5, width: 4 },
+          customdata: a.bars.map(b => [b.low, b.high]),
+          hovertemplate: '%{y}<br>Risk %{x:.2f} (95% CI %{customdata[0]:.2f} to %{customdata[1]:.2f})<extra></extra>',
+        }], layout({
+          margin: { l: 8, r: 16, t: 4, b: 32 }, bargap: 0.45,
+          xaxis: { range: [0, 1], tickformat: '.1f', gridcolor: css('--border'), zeroline: false,
+                   tickfont: { color: css('--text-3') }, fixedrange: true },
+          yaxis: { automargin: true, tickfont: { color: css('--text-2') }, fixedrange: true, ticksuffix: '  ',
+                   categoryorder: 'array', categoryarray: order },
+          shapes: [vLine(p.threshold)],
+        }), cfg);
+      });
     }
     const u = data.utility;
     if (u && document.getElementById('chart-utility')) {
