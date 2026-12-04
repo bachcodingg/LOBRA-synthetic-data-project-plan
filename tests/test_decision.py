@@ -44,18 +44,28 @@ def test_one_attack_inside_range_means_share_under_agreement():
     assert failed == ["privacy_linkability"]
 
 
-def test_one_attack_above_range_is_unresolved():
-    assert verdict(with_attack(inference=0.25))[0] is Outcome.UNRESOLVED
+def test_one_attack_above_range_does_not_share_with_gaps_closed():
+    assert verdict(with_attack(inference=0.25))[0] is Outcome.DO_NOT_SHARE
+    assert verdict(with_attack(inference=0.25), close_gaps=False)[0] is Outcome.UNRESOLVED
 
 
-def test_two_attacks_failing_is_unresolved():
-    assert verdict(with_attack(linkability=0.12, inference=0.12))[0] is Outcome.UNRESOLVED
+def test_two_attacks_failing_does_not_share_with_gaps_closed():
+    ev = with_attack(linkability=0.12, inference=0.12)
+    assert verdict(ev)[0] is Outcome.DO_NOT_SHARE
+    assert verdict(ev, close_gaps=False)[0] is Outcome.UNRESOLVED
 
 
-def test_fidelity_only_failure_is_unresolved():
+def test_fidelity_only_failure_shares_under_agreement_with_gaps_closed():
     outcome, failed = verdict(replace(PASS, stockout_rule_consistency=0.80))
-    assert outcome is Outcome.UNRESOLVED
+    assert outcome is Outcome.SHARE_UNDER_AGREEMENT
     assert failed == ["fidelity_stockout_rule"]
+    ev = replace(PASS, stockout_rule_consistency=0.80)
+    assert verdict(ev, close_gaps=False)[0] is Outcome.UNRESOLVED
+
+
+def test_fidelity_failure_plus_one_attack_stays_unresolved():
+    ev = replace(with_attack(linkability=0.15), stockout_rule_consistency=0.80)
+    assert verdict(ev)[0] is Outcome.UNRESOLVED
 
 
 def test_quality_must_beat_lower_bound_ci():

@@ -41,9 +41,11 @@ and Sidorenko et al. 2025, and chapter 5 shows whether the verdict changes insid
 | **Do not share** | Any exact copy, the distance rule fails, or a utility rule fails |
 | **Unresolved** | Any other combination. The code reports it instead of guessing |
 
-### Gaps for the meeting to close
+### Gaps in the plan's outcomes
 
-The plan's three outcomes don't cover every case. Proposed answers, not yet in the code:
+The plan's three outcomes don't cover every case. The proposed answers below are implemented
+(`config.decision.close_gaps = True`); set it to `False` if the team rejects them, and those cases
+are reported as *unresolved*. A fidelity failure combined with one failed attack stays unresolved.
 
 1. **Only a fidelity rule fails** (utility and privacy pass). Proposal: *share under agreement*.
    Utility is the business test, and the rule failure is documented for partners.

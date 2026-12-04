@@ -121,9 +121,13 @@ def evaluate_rules(ev: Evidence, th: Thresholds | None = None) -> dict[str, Mayb
     return rules
 
 
-def verdict(ev: Evidence, th: Thresholds | None = None) -> tuple[Outcome, list[str]]:
-    """Apply the decision outcomes. Returns the outcome and the rules that failed."""
+def verdict(ev: Evidence, th: Thresholds | None = None,
+            close_gaps: bool | None = None) -> tuple[Outcome, list[str]]:
+    """Apply the decision outcomes. Returns the outcome and the rules that failed.
+    `close_gaps` (default config.decision.close_gaps) applies the proposed answers to
+    the plan's three gaps; without it those cases are UNRESOLVED."""
     th = th or settings.thresholds
+    close_gaps = settings.decision.close_gaps if close_gaps is None else close_gaps
     rules = evaluate_rules(ev, th)
     failed = [name for name, ok in rules.items() if ok is False]
 
@@ -136,14 +140,24 @@ def verdict(ev: Evidence, th: Thresholds | None = None) -> tuple[Outcome, list[s
         return Outcome.SHARE_OPENLY, failed
 
     failed_attacks = [r for r in failed if r in ATTACK_RULES]
-    if failed == failed_attacks and len(failed_attacks) == 1:
-        attack = failed_attacks[0].removeprefix("privacy_")
-        _, upper = th.anonymeter_max_risk.sensitivity or (0, th.anonymeter_max_risk.value)
-        if ev.attack_risk_ci_high[attack] <= upper:
+    failed_fidelity = [r for r in failed if r in FIDELITY_RULES]
+    _, upper = th.anonymeter_max_risk.sensitivity or (0, th.anonymeter_max_risk.value)
+    above_range = [r for r in failed_attacks
+                   if ev.attack_risk_ci_high[r.removeprefix("privacy_")] > upper]
+
+    # The plan's rule: utility passes, exactly one attack fails inside its range.
+    if failed == failed_attacks and len(failed_attacks) == 1 and not above_range:
+        return Outcome.SHARE_UNDER_AGREEMENT, failed
+
+    if close_gaps:
+        # Gap 2: two or more failed attacks, or one above the range.
+        if len(failed_attacks) >= 2 or above_range:
+            return Outcome.DO_NOT_SHARE, failed
+        # Gap 1: only fidelity rules fail; utility (the business test) and privacy pass.
+        if failed == failed_fidelity:
             return Outcome.SHARE_UNDER_AGREEMENT, failed
 
-    # Fidelity-only failures, several attack failures, or one above the range:
-    # gaps listed in docs/research_design.md for the Thursday meeting.
+    # Not covered (e.g. a fidelity failure plus one attack inside the range).
     return Outcome.UNRESOLVED, failed
 
 
