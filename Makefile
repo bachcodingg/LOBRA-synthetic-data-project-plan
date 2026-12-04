@@ -59,7 +59,7 @@ stats:           ## bootstrap CIs, Cliff's delta
 
 evaluate: fidelity utility privacy stats  ## all evaluation steps
 
-report:          ## results table, figures, chapter 8 verdict
+report:          ## results table, verdict per candidate, sensitivity rerun
 	$(PY) -m src.report
 
 figures:         ## 3 fidelity figures for the report -> results/figures/ (needs fidelity)
@@ -88,11 +88,16 @@ site-fixture:    ## demo website from the fake-fixture pipeline
 serve:           ## open the demo site at http://127.0.0.1:8765
 	$(PY) -m http.server 8765 --bind 127.0.0.1 --directory site
 
-all:             ## full pipeline
+all:             ## full pipeline: data -> results table, verdict, figures, demo page
 	$(MAKE) prepare
 	$(MAKE) generate
 	$(MAKE) evaluate
 	$(MAKE) report
+	$(MAKE) figures
+	$(MAKE) site
+
+all-fixture:     ## the full pipeline on the fake fixture
+	$(MAKE) all LOBRA_FIXTURE=1
 
 docker-build:    ## build the reproducible image
 	docker build -t lobra-synth .

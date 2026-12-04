@@ -19,7 +19,7 @@ from enum import Enum
 
 import pandas as pd
 
-from config import Thresholds, settings
+from config import Threshold, Thresholds, settings
 
 
 class Outcome(str, Enum):
@@ -320,17 +320,184 @@ def figures(out_dir=None, seed: int = 0) -> list:
     return written
 
 
+# --------------------------------------------------------------------------- results (A4)
+TABLE_ORDER = ["independent", "gaussian_copula", "ctgan", "smote", "real_holdout"]
+ROW_LABELS = GENERATOR_LABELS | {"real_holdout": "Real holdout (reference)"}
+
+
+def _mean_sd(values: pd.Series) -> tuple[float, float]:
+    values = values.dropna()
+    if values.empty:
+        return float("nan"), float("nan")
+    return float(values.mean()), float(values.std(ddof=1)) if len(values) > 1 else 0.0
+
+
+def results_table(fidelity: pd.DataFrame, utility: pd.DataFrame | None = None,
+                  privacy: pd.DataFrame | None = None) -> pd.DataFrame:
+    """The Ch 5 table: one row per generator plus the real holdout, mean and SD over
+    seeds. The holdout row's utility is TRTR (a model trained on real data), since
+    training on the holdout itself would test on its own rows."""
+    trtr = (float(utility.loc[utility["train_set"] == "TRTR", "macro_f1"].iloc[0])
+            if utility is not None and (utility["train_set"] == "TRTR").any() else float("nan"))
+    rows = []
+    for g in TABLE_ORDER:
+        f = fidelity[fidelity["generator"] == g]
+        if f.empty:
+            continue
+        row: dict = {"generator": g, "label": ROW_LABELS[g],
+                     "n_seeds": int((f["seed"] >= 0).sum()) or 1}
+        for m in ["quality_score", "stockout_rule_consistency", "capacity_violation_rate"]:
+            row[f"{m}_mean"], row[f"{m}_sd"] = _mean_sd(f[m])
+        if utility is not None:
+            u = (pd.Series([trtr]) if g == "real_holdout" else
+                 utility.loc[(utility["role"] == "TSTR") & (utility["train_set"] == g),
+                             "macro_f1"])
+            row["macro_f1_mean"], row["macro_f1_sd"] = _mean_sd(u)
+            row["ratio_to_trtr"] = row["macro_f1_mean"] / trtr if trtr == trtr else float("nan")
+        if privacy is not None and g in set(privacy["generator"]):
+            p = privacy[privacy["generator"] == g]
+            row["exact_copies_max"] = int(p["exact_copies"].max())
+            row["dcr_p5_mean"], row["dcr_p5_sd"] = _mean_sd(p["dcr_p5_synthetic"])
+            row["dcr_p5_holdout"] = float(p["dcr_p5_holdout"].iloc[0])
+            for a in ATTACKS:
+                if f"{a}_risk_ci_high" in p:
+                    row[f"{a}_risk_mean"], _ = _mean_sd(p[f"{a}_risk"])
+                    row[f"{a}_risk_ci_high_mean"], _ = _mean_sd(p[f"{a}_risk_ci_high"])
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def _fmt(mean: float, sd: float | None = None, digits: int = 2, pct: bool = False) -> str:
+    if mean != mean:
+        return "n/a"
+    k, d = (100, 0) if pct else (1, digits)
+    text = f"{k * mean:.{d}f}"
+    if sd is not None and sd == sd and round(k * sd, d) > 0:
+        text += f" ± {k * sd:.{d}f}"
+    return text + ("%" if pct else "")
+
+
+def results_markdown(table: pd.DataFrame) -> str:
+    """The same table formatted for the report and the slides."""
+    def get(r, k):
+        return r.get(k, float("nan"))
+
+    head = ("| Generator | Quality score | Stockout rule kept | Stock > capacity | "
+            "Macro F1 (TSTR) | % of real-data F1 | Exact copies | DCR p5 (holdout p5) | "
+            "Singling out | Linkability | Inference |")
+    lines = [head, "|---" * (head.count("|") - 1) + "|"]
+    for _, r in table.iterrows():
+        dcr = (f"{get(r, 'dcr_p5_mean'):.2f} ({get(r, 'dcr_p5_holdout'):.2f})"
+               if get(r, "dcr_p5_mean") == get(r, "dcr_p5_mean") else "n/a")
+        copies = get(r, "exact_copies_max")
+        lines.append("| " + " | ".join([
+            r["label"],
+            _fmt(get(r, "quality_score_mean"), get(r, "quality_score_sd")),
+            _fmt(get(r, "stockout_rule_consistency_mean"),
+                 get(r, "stockout_rule_consistency_sd"), pct=True),
+            _fmt(get(r, "capacity_violation_rate_mean"), None, pct=True),
+            _fmt(get(r, "macro_f1_mean"), get(r, "macro_f1_sd"), digits=3),
+            _fmt(get(r, "ratio_to_trtr"), None, pct=True),
+            "n/a" if copies != copies else str(int(copies)),
+            dcr,
+            *[_fmt(get(r, f"{a}_risk_ci_high_mean"), None, digits=3) for a in ATTACKS],
+        ]) + " |")
+    lines.append("")
+    lines.append("Mean ± SD over seeds. Attack columns: upper 95% CI bound of the Anonymeter "
+                 "risk. Real holdout row: utility is TRTR (model trained on real data).")
+    return "\n".join(lines)
+
+
+def verdict_table(fidelity, utility=None, privacy=None, th: Thresholds | None = None,
+                  candidates=CANDIDATES) -> pd.DataFrame:
+    """Rule x candidate: pass / fail / pending, plus the outcome row."""
+    state = {True: "pass", False: "fail", None: "pending"}
+    columns = {}
+    for g in candidates:
+        if g not in set(fidelity["generator"]):
+            continue
+        ev = evidence_from_results(g, fidelity, utility, privacy=privacy)
+        rules = evaluate_rules(ev, th)
+        outcome, _ = verdict(ev, th)
+        columns[g] = {RULE_LABELS[k]: state[v] for k, v in rules.items()} | {
+            "Outcome": outcome.value}
+    return pd.DataFrame(columns)
+
+
+def _with(th: Thresholds, name: str, value: float) -> Thresholds:
+    old = getattr(th, name)
+    return th.model_copy(update={name: Threshold(value=value, sensitivity=old.sensitivity)})
+
+
+SENSITIVE = ("quality_score", "stockout_rule_consistency", "tstr_trtr_ratio",
+             "anonymeter_max_risk")
+# Which end of each range is the strict one ("min" rules: higher is stricter).
+STRICT_END = {"quality_score": 1, "stockout_rule_consistency": 1, "tstr_trtr_ratio": 1,
+              "anonymeter_max_risk": 0}
+
+
+def sensitivity(fidelity, utility=None, privacy=None, th: Thresholds | None = None,
+                candidates=CANDIDATES) -> pd.DataFrame:
+    """Verdict per candidate at the main thresholds, at each end of every sensitivity
+    range (one threshold moved at a time), and with all thresholds strict / lenient."""
+    th = th or settings.thresholds
+    scenarios = [("main thresholds", "", float("nan"), th)]
+    for name in SENSITIVE:
+        for v in getattr(th, name).sensitivity:
+            scenarios.append((f"{name} = {v}", name, v, _with(th, name, v)))
+    for label, end in [("all strict", "strict"), ("all lenient", "lenient")]:
+        t = th
+        for name in SENSITIVE:
+            pick = STRICT_END[name] if end == "strict" else 1 - STRICT_END[name]
+            t = _with(t, name, getattr(th, name).sensitivity[pick])
+        scenarios.append((label, "", float("nan"), t))
+    rows = []
+    for label, name, value, t in scenarios:
+        table = verdict_table(fidelity, utility, privacy, t, candidates)
+        rows.append({"scenario": label, "threshold": name, "value": value}
+                    | {g: table.loc["Outcome", g] for g in table.columns})
+    out = pd.DataFrame(rows)
+    main_row = out.iloc[0]
+    out["changes_verdict"] = [any(r[g] != main_row[g] for g in candidates if g in out)
+                              for _, r in out.iterrows()]
+    return out
+
+
 def main() -> None:
     import sys
 
     if "--figures" in sys.argv:
         figures()
         return
+    results = settings.paths.results_dir
+
+    def read(name):
+        path = results / name
+        return pd.read_csv(path) if path.exists() else None
+
+    fid, utl, prv = read("fidelity.csv"), read("utility.csv"), read("privacy.csv")
+    if fid is None:
+        raise FileNotFoundError("fidelity.csv not found; run the pipeline first (make e2e).")
     if settings.design_status != "frozen":
-        print("WARNING: decision rules are still 'proposed' (config.design_status).")
-    raise NotImplementedError(
-        "Results table + sensitivity (Ali, A4) and figures (Mahedi, M3): Sat 5 Dec."
-    )
+        print("WARNING: decision rules are still 'proposed' (config.design_status).\n")
+
+    table = results_table(fid, utl, prv)
+    table.to_csv(results / "results_table.csv", index=False)
+    markdown = results_markdown(table)
+    (results / "results_table.md").write_text(markdown + "\n", encoding="utf-8")
+    verdicts = verdict_table(fid, utl, prv)
+    verdicts.to_csv(results / "verdict.csv", index_label="rule")
+    sens = sensitivity(fid, utl, prv)
+    sens.to_csv(results / "sensitivity.csv", index=False)
+
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    print(markdown, "\n")
+    print(verdicts.rename(columns=GENERATOR_LABELS).to_string(), "\n")
+    changed = sens[sens["changes_verdict"]]
+    print("Sensitivity: " + ("the verdict is the same in every scenario." if changed.empty
+          else "the verdict changes in: " + "; ".join(changed["scenario"])))
+    print(f"\nwrote {results}/results_table.csv, results_table.md, verdict.csv, sensitivity.csv")
 
 
 if __name__ == "__main__":
