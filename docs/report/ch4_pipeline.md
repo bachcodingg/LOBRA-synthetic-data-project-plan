@@ -66,8 +66,16 @@ real_holdout with macro F1: dummy, full real (TRTR), small real, and one per syn
   nearest real_train row is computed exactly (ball tree). The 5th percentile is compared with the
   same value for real_holdout rows. DCR is a sanity check only, because similarity metrics alone do
   not prove privacy (Ganev & De Cristofaro 2023).
-* Anonymeter: singling out, linkability and inference attacks with real_holdout as the control set
-  *[Ali, task A3: fill in the number of attacks and any column changes]*.
+* Anonymeter: three attacks with real_holdout as the control set, 500 attacks each (capped at the
+  control size), seeded so reruns give the same risks.
+    * Singling out: multivariate queries over 3 columns.
+    * Linkability: the attacker joins the columns they know from their own orders (Warehouse_ID,
+      Product_ID, Order_Quantity) with the other non-protected columns.
+    * Inference: one run per protected column (stock level, demand, stockout flag); the rule
+      uses the column with the highest risk.
+
+  Anonymeter requires numpy older than 1.27, which clashes with the generator libraries, so the
+  privacy step runs in its own Python environment (`make venv-privacy`).
 
 **Statistics** (`stats.py`): mean ± SD over the 5 seeds with a 95% t-interval, a bootstrap 95% CI
 of each holdout metric (1,000 resamples), and Cliff's delta between GaussianCopula and CTGAN. A
@@ -85,7 +93,7 @@ only in `config.py`, so the verdict can be rerun across every sensitivity range.
 | Generators | SDV 2.2 (GaussianCopula, CTGAN), imbalanced-learn 0.14 (SMOTENC) |
 | Fidelity | SDMetrics 0.33 |
 | Utility model | XGBoost 3.1, scikit-learn 1.8 |
-| Privacy attacks | Anonymeter (Python 3.12 only) |
+| Privacy attacks | Anonymeter 1.1, in a separate environment (numpy < 1.27) |
 | Statistics | NumPy, SciPy |
 | Figures and demo page | Plotly, Jinja2 |
 | Tests | pytest |
@@ -98,13 +106,14 @@ only in `config.py`, so the verdict can be rerun across every sensitivity range.
   `config.py`; no script hard-codes them.
 * **Docker.** The image pins Python 3.12 and installs the CPU build of PyTorch, so the pipeline
   runs the same way on every laptop.
-* **Tests.** 88 pytest tests run on every push. They include the plan's leakage controls: no
+* **Tests.** Over 100 pytest tests run on every push. They include the plan's leakage controls: no
   holdout row in the training set, encoders and scalers fitted on the training set only,
   hyperparameters never tuned on the holdout, no feature derived from the target, every synthetic
   table with the same columns and types as real_train, business rules checked on a hand-made table
   with known violations, and the same seed giving the same table.
 * **Continuous integration.** GitHub Actions runs the data guard, the tests and the full pipeline
-  on a 50-row fake table, and builds the Docker image.
+  on a 50-row fake table, runs the Anonymeter tests in their own environment, and builds the
+  Docker image.
 * **Real data never enters git.** The real CSV stays in the team's Teams folder. A pre-commit hook
   and `make guard` reject any data file, any fake table over 200 rows and any notebook with saved
   outputs. Only aggregate results (scores, rates, counts) leave a team member's laptop.

@@ -17,9 +17,13 @@ Research questions, thresholds and the threat model are fixed there and encoded 
 ```bash
 python -m pip install -r requirements.txt       # core: audit, models, tests
 python -m pip install -r requirements-gen.txt   # + SDV, imbalanced-learn (generators)
-python -m pip install -r requirements-privacy.txt  # + Anonymeter (Python <= 3.12 only; or use Docker)
 make hooks                                      # install the data guard pre-commit hook (do this once)
+make venv-privacy PRIVACY_BASE="py -3.11"       # separate env for Anonymeter (Linux/macOS: python3.12)
 ```
+
+Anonymeter needs numpy < 1.27, which clashes with SDV on new Python versions, so the privacy step
+has its own environment in `.venv-privacy/`. `make privacy` uses it automatically when it exists;
+without it, privacy runs copies + distance only and the three attack rules stay "pending".
 
 Copy the Warehouse IoT CSV from Teams to `data/raw/warehouse_iot.csv`, or point to it with
 `LOBRA_RAW_DATA=/path/to/file.csv`.
@@ -36,6 +40,9 @@ Copy the Warehouse IoT CSV from Teams to `data/raw/warehouse_iot.csv`, or point 
 | `make e2e-fixture` | the same on the fake fixture (outputs in `data/fixture/`, `results/fixture/`; CI runs this) |
 | `make all` | full pipeline incl. privacy, stats, report (privacy, stats, report are stubs until Fri-Sat) |
 | `make figures` / `make prelim` | 3 report figures; preliminary numbers for the Sat 18:00 hand-over |
+| `make all` | the whole experiment on real data: prepare, generate, evaluate (fidelity, utility, privacy, stats), report, figures, demo page |
+| `make all-fixture` | the same on the fake fixture |
+| `make stats` / `make report` | CIs + Cliff's delta / results table, verdict per candidate, sensitivity rerun |
 | `make site-fixture` then `make serve` | build the 8-step demo site on fake data and open http://127.0.0.1:8765 |
 | `make site` | demo site from real-data results (aggregates only; example rows always fake) |
 | `make docker-build` / `make docker-test` | reproducible runs in Docker |
@@ -49,17 +56,18 @@ Clear all outputs before committing it (the guard rejects notebooks with outputs
 config.py            Pydantic settings: paths, seeds, split, column roles, thresholds
 data/                gitignored; raw/ processed/ synthetic/
 notebooks/           01_dataset_audit.ipynb (Ch 3)
-scripts/             make_fixture.py, check_no_real_data.py, install_hooks.py
+scripts/             make_fixture.py, check_no_real_data.py, install_hooks.py, preliminary_numbers.py
 src/
   audit.py           2 Dec audit: profile, rules, correlations, baselines      [done]
   prepare.py         clean, flatten, split -> real_train / real_holdout / small [done]
   generate.py        independent, GaussianCopula, CTGAN, SMOTE x 5 seeds       [done]
   fidelity.py        SDMetrics + business rules                                [done, Mahedi reviews]
   utility.py         dummy, TRTR, small-real, TSTR (XGBoost)                    [done, Ali reviews]
-  privacy.py         copies + DCR [done, M1]; Anonymeter [Sat, Ali A3]
-  stats.py           bootstrap CIs, Cliff's delta                               [Fri, Ali A2]
-  report.py          rules + figures done (M3); table + sensitivity [Ali A4]
-  site.py            8-step demo page -> site/index.html (steps 1-6 + verdict)  [step 7: Ali A5]
+  privacy.py         exact copies, DCR, Anonymeter attacks                     [done]
+  stats.py           seed CIs, holdout bootstrap, Cliff's delta                [done]
+  report.py          decision rules, results table, verdict, sensitivity, figures [done]
+  site.py            8-step demo page -> site/index.html                        [done]
+docs/report/         Ch 3, 4, 5, 8 drafts (slots for real numbers), slides, hand-over
 tests/               pytest; fixtures/warehouse_fake.csv
 Dockerfile, .github/workflows/ci.yml, Makefile
 ```
@@ -85,19 +93,39 @@ Task list, recipes and dependencies: [`docs/work_assignment.md`](docs/work_assig
 - [x] Thu 3 Dec pm: `prepare.py` + independent sampling + GaussianCopula end to end; dummy/TRTR (+ TSTR, small real); fidelity rules. `make e2e-fixture` green; real-data run pending the CSV
 - [x] Fri 4 Dec (pipeline): CTGAN + SMOTE, all four generators x 5 seeds (step 5, done Thu)
 - [x] Fri 4 Dec (Mahedi): copies + DCR (M1); Ch 3/4 drafts (M2); also figures (M3), `make prelim` and the Ch 8 draft ahead of schedule
-- [ ] Fri 4 Dec (Ali): real-data run (A1); stats.py (A2)
+- [x] Fri 4 Dec (code): stats.py (A2), Anonymeter (A3), results table + sensitivity (A4), demo step 7 (A5), Ch 5 draft (A6); `make all-fixture` green
+- [ ] Real-data run (A1): needs the CSV in `data/raw/` (see "Finishing on the real data" below)
 - [x] Demo site started early (Thu): steps 1-6 and verdict panel live on fixture; CI uploads it as an artifact
-- [ ] Sat 5 Dec: Anonymeter (Ali A3); results table + sensitivity (Ali A4); site step 7 (Ali A5); 18:00 numbers to Ch 6/7 writers via `make prelim` (Mahedi M4)
-- [ ] Sun 6 Dec: Ch 5 + utility slides (Ali A6); Ch 4/8 + privacy/verdict slides + Word merge (Mahedi M5, M6)
+- [ ] Sat 5 Dec 18:00: preliminary numbers to the Ch 6/7 writers via `make prelim` (Mahedi M4)
+- [ ] Sun 6 Dec: fill the `[[...]]` slots in Ch 5 and Ch 8 from the real results; slides; Word merge (A6, M5, M6)
 - [ ] Mon 7 Dec: cross-review of numbers against the CSVs (Ali A7, Mahedi M7)
 
 ## Open items to confirm
 
 * SDV fixes its own random state: an unseeded synthesizer returns the same table every run.
   `generate.py` sets the seed after `fit()` (and seeds torch/numpy before CTGAN's `fit()`).
-* Anonymeter pins numpy<1.27 (no Python 3.13 wheels). Run `privacy.py` in Docker or a 3.12 env.
+* Anonymeter pins numpy<1.27: it runs in `.venv-privacy` (local) and its own CI job.
+* Anonymeter's random baseline for linkability is unseeded inside the library; the reported
+  risks are seeded and reproducible.
 
 * Route and Shelf column names in `config.py` (`Route_ID`, `Shelf_ID`) are placeholders until
   checked against the raw file header. `make audit` lists any mismatch under `unmapped_columns`.
-* `config.privacy.protected_columns` and `linkability_aux_columns` are candidates until the
-  Thursday meeting confirms them with Hannu.
+* `design_status` is still "proposed": the team must confirm the three rule gaps in
+  `docs/research_design.md`, set it to "frozen" and tag `design-frozen` before the real run.
+
+## Finishing on the real data
+
+Everything below needs a person: the real CSV never leaves the Teams folder, and decisions and
+messages belong to the team.
+
+1. Gia: confirm the design (three gaps), set `design_status = "frozen"` in `config.py`, tag
+   `design-frozen`.
+2. Ali: copy the CSV to `data/raw/warehouse_iot.csv`, run `make audit` (check `unmapped_columns`),
+   then `make all`. CTGAN takes the longest; if seed 0 takes over 30 minutes, set
+   `ctgan_epochs = 150` or 3 seeds in `config.py` and say so in Ch 4.
+3. Mahedi: `make prelim`, then send the output to Hanh, Anish and Sadaf (Sat 18:00); text in
+   `docs/report/mahedi_slides_and_handover.md`.
+4. Ali and Mahedi: fill the `[[...]]` slots in `docs/report/ch5_results.md` and `ch8_conclusion.md`
+   from `results/results_table.md`, `verdict.csv`, `sensitivity.csv` and `stats_*.csv`; put the
+   figures from `results/figures/` in; build the slides; merge into the shared Word file.
+5. Monday: cross-check each other's numbers against the CSVs.

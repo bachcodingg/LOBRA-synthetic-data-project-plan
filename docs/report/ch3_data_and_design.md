@@ -117,5 +117,5 @@ attacks, and how the inference attack combines several protected columns.]*
 
 The three goals map onto Anonymeter's three attacks: singling out, linkability (using the
 attacker's background columns Warehouse_ID, Product_ID and Order_Quantity) and inference (one run
-per protected column: Current_Stock_Level, Actual_Demand, Target). *[Confirm the protected and
-background columns with Hannu's answer.]*
+per protected column: Current_Stock_Level, Actual_Demand, Target). These columns were confirmed
+with Hannu on 3 December.
