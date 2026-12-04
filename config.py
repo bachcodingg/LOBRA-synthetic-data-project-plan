@@ -171,7 +171,11 @@ class Privacy(BaseModel):
     # Confirmed with Hannu via Mahedi on Thu 3 Dec; these are the plan's candidates.
     protected_columns: list[str] = ["Current_Stock_Level", "Actual_Demand", "Target"]
     linkability_aux_columns: list[str] = ["Warehouse_ID", "Product_ID", "Order_Quantity"]
-    n_attacks: int = 500  # lowered below control size if Anonymeter complains
+    n_attacks: int = 500  # capped at the control (real_holdout) size
+    singling_out_mode: Literal["univariate", "multivariate"] = "multivariate"
+    singling_out_n_cols: int = 3  # columns per multivariate singling-out query
+    singling_out_max_attempts: int = 200_000  # stops the query search on tiny tables
+    linkability_n_neighbors: int = 1
 
 
 class Statistics(BaseModel):

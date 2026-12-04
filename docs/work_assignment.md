@@ -26,6 +26,11 @@ Try it on fake data first: `make install-gen && make e2e-fixture && make site-fi
 
 ## Ali: privacy attacks, statistics, results table
 
+**Status (Fri 4 Dec):** A2-A5 done in code with tests (`make stats`, `make privacy` with
+`.venv-privacy`, `make report`, demo step 7). A6 drafted: `docs/report/ch5_results.md` (slots for
+the real numbers + slides outline). Still open: A1 (real-data run: needs the CSV), filling Ch 5,
+the slides, A7.
+
 | # | Day | Task | Files | Done when |
 |---|---|---|---|---|
 | A1 | Fri am | Run `make e2e` on the **real** CSV (Teams folder -> `data/raw/warehouse_iot.csv`, never committed). Check CTGAN seed 0 time (plan risk: > 30 min -> 3 seeds or 150 epochs) and post the aggregate `fidelity.csv` / `utility.csv` to the Teams folder for Mahedi | `config.py` only if column names differ | Real-data CSVs in Teams; CTGAN timing noted in the PR |

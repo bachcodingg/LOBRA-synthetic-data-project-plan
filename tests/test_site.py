@@ -42,3 +42,43 @@ def test_broken_stockout_flag_is_marked():
                        "Current_Stock_Level": [100], "Actual_Demand": [50], "Target": [1]})
     row = site._rows(df, 1)[0]
     assert row["broken"] and row["cells"][-1]["broken"]
+
+
+# --------------------------------------------------------------------------- A5
+def test_privacy_view_aggregates_attacks_and_closeness():
+    import pandas as pd
+
+    from src.site import privacy_view
+
+    prv = pd.DataFrame({
+        "generator": ["real_holdout", "gaussian_copula", "gaussian_copula", "smote"],
+        "seed": [-1, 0, 1, 0],
+        "exact_copies": [0, 0, 0, 3],
+        "dcr_p5_synthetic": [2.0, 2.2, 2.4, 0.5],
+        "dcr_p5_holdout": [2.0] * 4,
+        "singling_out_risk": [None, 0.02, 0.04, 0.3],
+        "singling_out_risk_ci_low": [None, 0.0, 0.0, 0.2],
+        "singling_out_risk_ci_high": [None, 0.06, 0.08, 0.4],
+    })
+    view = privacy_view(prv)
+    assert [a["key"] for a in view["attacks"]] == ["singling_out"]
+    bars = {b["key"]: b for b in view["attacks"][0]["bars"]}
+    assert bars["gaussian_copula"]["risk"] == 0.03 and bars["gaussian_copula"]["high"] == 0.07
+    basic = {b["label"]: b for b in view["basic"]}
+    assert basic["GaussianCopula"]["copies_ok"] and basic["GaussianCopula"]["dcr_ok"]
+    assert not basic["SMOTE"]["copies_ok"] and not basic["SMOTE"]["dcr_ok"]
+    assert privacy_view(None) is None
+
+
+def test_smote_examples_are_flagged_as_near_copies():
+    import importlib.util
+
+    import pytest
+
+    if importlib.util.find_spec("imblearn") is None:
+        pytest.skip("imbalanced-learn not installed")
+    from src.site import fixture_examples
+
+    tables = {t["key"]: t for t in fixture_examples()["tables"]}
+    assert tables["smote"]["near_count"] >= tables["independent"]["near_count"]
+    assert tables["smote"]["near_count"] > 0
