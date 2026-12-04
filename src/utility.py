@@ -65,13 +65,28 @@ def tune(real_train: pd.DataFrame, seed: int | None = None) -> dict:
     return search.best_params_
 
 
-def fit_and_score(model, train: pd.DataFrame, holdout: pd.DataFrame) -> float:
-    """Macro F1 on real_holdout; NaN if the training set lacks a class."""
+def fit_predict(model, train: pd.DataFrame, holdout: pd.DataFrame):
+    """Predictions on real_holdout; None if the training set lacks a class."""
     if train[C.target].nunique() < 2:
-        return float("nan")
+        return None
     model.fit(train[C.model_features], train[C.target])
-    pred = model.predict(holdout[C.model_features])
+    return model.predict(holdout[C.model_features])
+
+
+def fit_and_score(model, train: pd.DataFrame, holdout: pd.DataFrame,
+                  predictions: dict | None = None, key: str | None = None) -> float:
+    """Macro F1 on real_holdout; NaN if the training set lacks a class. If a dict is
+    given, the predictions are stored under `key` for the bootstrap CIs in stats.py."""
+    pred = fit_predict(model, train, holdout)
+    if predictions is not None and key is not None:
+        predictions[key] = pred
+    if pred is None:
+        return float("nan")
     return float(f1_score(holdout[C.target], pred, average="macro"))
+
+
+def model_key(train_set: str, seed: int) -> str:
+    return train_set if seed < 0 else f"{train_set}_seed{seed}"
 
 
 def evaluate(
@@ -80,31 +95,53 @@ def evaluate(
     real_small: pd.DataFrame,
     tables: list[tuple[str, int, Path]],
     params: dict,
+    predictions: dict | None = None,
 ) -> pd.DataFrame:
     seed = settings.split.seed
+    keep = {"predictions": predictions}
     rows = [
         {"role": "floor", "train_set": "dummy", "seed": -1, "n_train": len(real_train),
          "macro_f1": fit_and_score(DummyClassifier(strategy="most_frequent"),
-                                   real_train, real_holdout)},
+                                   real_train, real_holdout, key="dummy", **keep)},
         {"role": "ceiling", "train_set": "TRTR", "seed": -1, "n_train": len(real_train),
-         "macro_f1": fit_and_score(build_pipeline(params, seed), real_train, real_holdout)},
+         "macro_f1": fit_and_score(build_pipeline(params, seed), real_train, real_holdout,
+                                   key="TRTR", **keep)},
         {"role": "practical", "train_set": "small_real", "seed": -1, "n_train": len(real_small),
-         "macro_f1": fit_and_score(build_pipeline(params, seed), real_small, real_holdout)},
+         "macro_f1": fit_and_score(build_pipeline(params, seed), real_small, real_holdout,
+                                   key="small_real", **keep)},
     ]
     for generator, gen_seed, path in tables:
         synth = read_synthetic(path)
         rows.append({
             "role": "TSTR", "train_set": generator, "seed": gen_seed, "n_train": len(synth),
-            "macro_f1": fit_and_score(build_pipeline(params, seed), synth, real_holdout),
+            "macro_f1": fit_and_score(build_pipeline(params, seed), synth, real_holdout,
+                                      key=model_key(generator, gen_seed), **keep),
         })
     return pd.DataFrame(rows)
+
+
+def predictions_path() -> Path:
+    # Row-level (true label per real holdout row), so it lives next to the data, not in
+    # results/: only aggregates may leave a laptop.
+    return settings.paths.processed_dir / "holdout_predictions.csv"
+
+
+def save_predictions(real_holdout: pd.DataFrame, predictions: dict) -> Path:
+    cols = {"y_true": real_holdout[C.target].to_numpy()}
+    cols |= {k: v for k, v in predictions.items() if v is not None}
+    path = predictions_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(cols).to_csv(path, index=False)
+    return path
 
 
 def main() -> None:
     real_train, real_holdout = load_split("real_train"), load_split("real_holdout")
     params = tune(real_train)
+    predictions: dict = {}
     results = evaluate(real_train, real_holdout, load_split("real_small"),
-                       synthetic_tables(), params)
+                       synthetic_tables(), params, predictions)
+    save_predictions(real_holdout, predictions)
 
     out_dir = settings.paths.results_dir
     out_dir.mkdir(parents=True, exist_ok=True)
