@@ -60,6 +60,9 @@ report:          ## results table, figures, chapter 8 verdict
 figures:         ## 3 fidelity figures for the report -> results/figures/ (needs fidelity)
 	$(PY) -m src.report --figures
 
+prelim:          ## preliminary numbers for the Ch 6/7 writers (Sat 18:00 hand-over)
+	$(PY) scripts/preliminary_numbers.py
+
 e2e:             ## prepare -> generate -> fidelity -> utility -> privacy (copies, DCR)
 	$(MAKE) prepare
 	$(MAKE) generate
