@@ -1,20 +1,11 @@
-# Mahedi: slides outline and Saturday hand-over (tasks M4, M5)
+# Mahedi: slides and Saturday hand-over (tasks M4, M5)
 
-## Slides (4 to 5, presented on 8 Dec)
+## Slides
 
-Each slide has one message (its title) and one exhibit. Numbers come from `make report` and
-`make figures` on the real data only.
-
-| # | Title (the message) | Exhibit | Source |
-|---|---|---|---|
-| 1 | Warehouses can't share their data, because it reveals workers, stock and demand | One record with the secret fields marked (demo page step 1) | `site/index.html` |
-| 2 | We test three questions with rules fixed before the results | RQ1 to RQ3 next to the 10 decision rules and the 3 outcomes | Ch 3, section 3.5 |
-| 3 | One pipeline scores 4 generators x 5 seeds on fidelity, utility and privacy | Pipeline diagram: prepare, generate, fidelity / utility / privacy, statistics, verdict | Ch 4, section 4.1 |
-| 4 | [[Privacy finding, e.g. "GaussianCopula makes no copies and stays as far from real rows as unseen data"]] | Bar per generator: exact copies, DCR 5th percentile vs holdout, Anonymeter risk with CI | `privacy.csv`, demo page step 7 |
-| 5 | [[Verdict, e.g. "LOBRA verdict: share under agreement"]] | Pass/fail mark per rule for both candidates, then the outcome (demo page step 8) | `make report` |
-
-Ali presents utility (2 to 3 slides) between slides 3 and 4. The results table from Ch 5 is the
-core slide and is shown once. The demo page is shown live for 2 minutes after the slides.
+The deck is generated: `make writeup` writes `results/report/LOBRA_slides.pptx` (10 slides, the
+presenter's name on each: Mahedi has the problem, questions, pipeline, privacy and verdict slides;
+Ali fidelity, utility and the results table; Gia the recommendation). Slide titles state the
+finding with its number, taken from the results.
 
 ## Saturday 18:00 hand-over to Hanh, Anish and Sadaf (Ch 6 and 7)
 

@@ -1,0 +1,72 @@
+# Chapter 5: Validation and utility results
+
+All {{ n_tables }} synthetic tables ({{ n_generators }} generators x {{ n_seeds }} seeds) and the real holdout were scored with the same code. Table 5.1 is the main result; every value is a mean ± SD over the seeds.
+
+**Table 5.1.** Results per generator.
+
+{{ results_markdown }}
+
+## 5.1 Fidelity (RQ1)
+
+{{ best.label }} reached an SDMetrics quality score of {{ best.quality|f2 }} ± {{ best.quality_sd|f2 }} (95% CI {{ best.quality_low|f2 }} to {{ best.quality_high|f2 }}). This is {{ "above" if best.quality >= th.quality else "below" }} the {{ th.quality }} pass mark{% if lower %}, and its CI {{ "lies above" if best.quality_low > lower.quality_high else "does not lie above" }} that of independent sampling ({{ lower.quality|f2 }}, CI up to {{ lower.quality_high|f2 }}){% endif %}. Unseen real rows score {{ holdout.quality|f2 }}.
+
+The stockout rule held in {{ best.rule|pct }} of {{ best.label }}'s rows, against 100% in the real data{% if lower %} and {{ lower.rule|pct }} for independent sampling, which breaks every link between columns{% endif %}. Stock exceeded capacity in {{ best.capacity|pct1 }} of rows (real data: {{ real_capacity|pct1 }}){% if best.range > 0 or best.unseen > 0 %}; {{ best.range|pct1 }} of rows had out-of-range temperature or humidity and {{ best.unseen|pct1 }} had a category never seen in the real data{% else %}; no row had out-of-range sensor values or unseen categories{% endif %}.
+
+Figures 5.1 to 5.3 compare the real training data with {{ best.label }}: the distribution of stock levels, the share of rows per warehouse, and the correlation matrix.
+
+![Figure 5.1: Stock level, real vs {{ best.label }}](figures/fidelity_numeric_stock.png)
+
+![Figure 5.2: Warehouse shares, real vs {{ best.label }}](figures/fidelity_categorical_warehouse.png)
+
+![Figure 5.3: Correlations, real vs {{ best.label }}](figures/fidelity_correlations.png)
+
+{% if cliffs_quality %}GaussianCopula against CTGAN: Cliff's delta on the quality score is {{ cliffs_quality.delta|f2 }} ({{ cliffs_quality.magnitude }}), and the two 95% CIs {{ "overlap" if cliffs_quality.overlap else "do not overlap" }}. {% if ctgan and gaussian_copula and ctgan.quality < gaussian_copula.quality %}With {{ n_train }} training rows CTGAN scores below GaussianCopula, as the plan expected for a table this small.{% endif %}{% endif %}
+
+## 5.2 Utility (RQ2)
+
+| Training data | Macro F1 on real_holdout | 95% CI |
+|---|---|---|
+{% for r in utility_rows %}| {{ r.label }} | {{ r.value }} | {{ r.ci }} |
+{% endfor %}
+Single models get a bootstrap CI from {{ resamples }} resamples of the holdout; synthetic models get a t-interval over the {{ n_seeds }} seeds.
+
+![Figure 5.4: Macro F1 on real holdout data by training set](figures/utility.png)
+
+A model trained on {{ best.label }}'s data reached {{ best.ratio|pct }} of the score of a model trained on real data (pass mark {{ th.ratio|pct }}). It {{ "beat" if best.f1 >= small_real else "did not beat" }} the model trained on the small real sample ({{ small_real|f3 }}), so {{ "for a partner who could only get a small real sample, the synthetic table is the better training set" if best.f1 >= small_real else "a partner would do better with even a small real sample" }}.
+{% if smote %}
+SMOTE reached {{ smote.f1|f3 }}. Its rows are interpolated between real rows, so a high score is expected; Section 5.3 shows the privacy cost.
+{% endif %}
+## 5.3 Privacy (RQ3)
+
+{% if privacy_available %}{% if generators_with_copies %}Exact copies of training rows appeared in: {{ generators_with_copies|join(", ") }}.{% else %}No generator produced an exact copy of a training row.{% endif %} For the distance check, the 5th-percentile distance to the closest training row was {{ best.dcr|f2 }} for {{ best.label }}, against {{ holdout_dcr|f2 }} for unseen real rows, so its rows are {{ "not closer" if best.dcr >= holdout_dcr else "closer" }} to the training data than new real data would be.{% if smote %} SMOTE's value of {{ smote.dcr|f2 }} {{ "fails" if smote.dcr < holdout_dcr else "passes" }} this check{% if smote.dcr < holdout_dcr %}, which shows the check can detect leakage{% endif %}.{% endif %}
+{% if attacks_available %}
+![Figure 5.5: Anonymeter attack risk per generator](figures/privacy.png)
+
+Anonymeter's upper 95% risk bounds for {{ best.label }} were {{ best.singling_out|f3 }} for singling out, {{ best.linkability|f3 }} for linkability and {{ best.inference|f3 }} for inference (worst protected column: {{ best.inference_column }}), against a pass mark of {{ th.attack }}.{% if lower and smote %} For comparison, independent sampling reached {{ lower.singling_out|f3 }} / {{ lower.linkability|f3 }} / {{ lower.inference|f3 }} and SMOTE {{ smote.singling_out|f3 }} / {{ smote.linkability|f3 }} / {{ smote.inference|f3 }}.{% endif %}
+{% else %}
+The Anonymeter attacks have not been run (they need the privacy environment, `make venv-privacy`), so the three attack rules are pending.
+{% endif %}
+The distance check is a sanity check only; similarity metrics alone do not prove privacy (Ganev & De Cristofaro 2023). The attack results are the main evidence.
+{% else %}Privacy results are missing: run `make privacy`.
+{% endif %}
+## 5.4 Sensitivity analysis
+
+The verdict was rerun at both ends of every threshold range, one threshold at a time, and with all thresholds strict or all lenient ({{ n_scenarios }} scenarios).
+
+{% if sensitivity_changes %}The verdict changes in these scenarios:
+
+| Scenario | {% for c in candidates %}{{ c.label }} | {% endfor %}
+|---|{% for c in candidates %}---|{% endfor %}
+| Main thresholds | {% for c in candidates %}{{ c.outcome }} | {% endfor %}
+{% for s in sensitivity_changes %}| {{ s.scenario }} | {% for o in s.outcomes %}{{ o }} | {% endfor %}
+{% endfor %}{% else %}The verdict for both candidates is the same in every scenario, so it does not depend on where exactly the thresholds were set.{% endif %}
+
+## 5.5 Summary
+
+| Question | {{ best.label }} |
+|---|---|
+| RQ1 Fidelity | {{ summary.rq1 }} |
+| RQ2 Utility | {{ summary.rq2 }} |
+| RQ3 Privacy | {{ summary.rq3 }} |
+
+Chapter 8 turns these results into the LOBRA recommendation.
