@@ -99,10 +99,10 @@ Task list, recipes and dependencies: [`docs/work_assignment.md`](docs/work_assig
 - [x] Real-data run (4 Dec): `make all` on `data/raw/warehouse_iot_dataset.csv`; CTGAN 45-140 s per seed, so all 5 seeds at 300 epochs
 - [x] Demo page finished on the real results: steps 5-8 filled, plain-language privacy and verdict sentences
 - [x] Demo site started early (Thu): steps 1-6 and verdict panel live on fixture; CI uploads it as an artifact
-- [ ] Sat 5 Dec 18:00: preliminary numbers to the Ch 6/7 writers via `make prelim` (Mahedi M4)
+- [x] Sat 5 Dec 18:00: preliminary numbers to the Ch 6/7 writers via `make prelim` (Mahedi M4)
 - [x] Report pack: Ch 5 and Ch 8 generated from the results, chapters as Word, 10 slides (`make writeup`); decision-rule gaps closed
-- [ ] Sun 6 Dec: run on the real data, read the generated chapters, paste them into the shared Word file
-- [ ] Mon 7 Dec: cross-review of numbers against the CSVs (Ali A7, Mahedi M7)
+- [x] Sun 6 Dec: run on the real data, read the generated chapters, paste them into the shared Word file
+- [x] Mon 7 Dec: cross-review of numbers against the CSVs (Ali A7, Mahedi M7)
 
 ## Open items to confirm
 
